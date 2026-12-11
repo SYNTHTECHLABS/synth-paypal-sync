@@ -1,31 +1,31 @@
 # Security — SYNTH.PAYPAL SYNC
 
-**Risiko-Einstufung: sensibel** (berührt konzeptionell Zahlungs-/Bestelldaten).
+**Risk classification: sensitive** (conceptually touches payment/order data).
 
-## Grundzusagen
-- **Keine API-Keys gespeichert, keine im Repo.** Setup verlangt nur einen Port; es gibt kein
-  Feld für PayPal-/Shopify-Zugangsdaten. Ein Live-Abgleich müsste Keys zur Laufzeit erhalten
-  (nicht persistiert) — ist aber **nicht Teil dieses Blueprints**.
-- **Nur synthetische Demo-Daten.** Alle Namen/E-Mails/Beträge/IDs sind erfunden
-  (`Erika Mustermann`, `demo-kunde1@example.com`, `SHOP-5001`, `PPDEMO…`). Keine echten
-  Kundendaten werden gelesen, gebündelt oder ausgegeben.
-- **Live-Sync ist confirm-gated & out of scope.** Schreiben zu PayPal/Shopify ist produktiv und
-  wird von diesem Blueprint nicht ausgeführt. Der einzige „Sync" ist eine reine Dry-Run-Berechnung
-  über Demo-Daten (keine externen Aufrufe).
+## Core commitments
+- **No API keys stored, none in the repo.** Setup only asks for a port; there is no
+  field for PayPal/Shopify credentials. A live reconciliation would have to receive keys at runtime
+  (not persisted) — but that is **not part of this blueprint**.
+- **Synthetic demo data only.** All names/emails/amounts/IDs are made up
+  (`Jane Doe`, `demo-kunde1@example.com`, `SHOP-5001`, `PPDEMO…`). No real
+  customer data is read, bundled or emitted.
+- **Live sync is confirm-gated & out of scope.** Writing to PayPal/Shopify is a live action and
+  is not performed by this blueprint. The only "sync" is a pure dry-run computation
+  over demo data (no external calls).
 
-## Maßnahmen
-| Risiko | Maßnahme |
+## Measures
+| Risk | Measure |
 |---|---|
-| Unbefugte Aktion | `POST /api/v1/sync` erfordert Token (`X-Synth-Token`, timing-safe) **und** Origin-Check (nur Loopback:Port). |
-| Datenabfluss | Kein Netzwerk-Code, keine externen Prozesse. Report enthält nur aus Demo-Daten abgeleitete Felder. |
-| Secrets im Repo | `.gitignore` deckt `config.json`, `*.token`, `*.log`, `runtime.json`, `.env*`. Token nur unter `~/.config/synth/paypal-sync/` (0600). |
-| Code-Injection | Keine Shell, kein freies Command-Feld; reine JSON-Verarbeitung mit Body-Limit (vom Kit). |
-| Verwechslung Demo/Live | Dashboard + Setup kennzeichnen klar „Dry-Run / Demo-Daten"; `status()` meldet `mode:"dry-run"`. |
+| Unauthorized action | `POST /api/v1/sync` requires a token (`X-Synth-Token`, timing-safe) **and** an origin check (loopback:port only). |
+| Data exfiltration | No network code, no external processes. The report contains only fields derived from demo data. |
+| Secrets in the repo | `.gitignore` covers `config.json`, `*.token`, `*.log`, `runtime.json`, `.env*`. Token only under `~/.config/synth/paypal-sync/` (0600). |
+| Code injection | No shell, no free command field; pure JSON processing with a body limit (from the kit). |
+| Demo/live confusion | Dashboard + setup clearly mark "dry run / demo data"; `status()` reports `mode:"dry-run"`. |
 
-## Grenzen
-- Kein TLS (Loopback-Bindung; Gerät = Vertrauensgrenze). Token im Browser-`localStorage`.
-- Abgleich-Heuristik (Referenz `#BF…` + Betragstoleranz 0,02 EUR) ist bewusst einfach und für
-  reale Exporte noch nicht gehärtet (Mehrwährung, Teilzahlungen, Gebühren/Refunds ausgeklammert).
+## Limitations
+- No TLS (loopback binding; device = trust boundary). Token in the browser `localStorage`.
+- The matching heuristic (reference `#BF…` + amount tolerance 0.02 EUR) is deliberately simple and
+  not yet hardened for real exports (multi-currency, partial payments, fees/refunds excluded).
 
-## Vor Release
-Secret-Scan (keine echten Mails/Namen); Demo-Daten prüfen; Gerätetest + Screenshots; Lizenz/Sichtbarkeit.
+## Before release
+Secret scan (no real emails/names); check demo data; device test + screenshots; license/visibility.

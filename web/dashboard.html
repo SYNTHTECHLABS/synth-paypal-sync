@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -17,45 +17,45 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><div class="logo">S</div><div><h1>SYNTH.PAYPAL SYNC</h1><div class="sub" id="ver">lädt…</div></div>
+  <div class="top"><div class="logo">S</div><div><h1>SYNTH.PAYPAL SYNC</h1><div class="sub" id="ver">loading…</div></div>
     <div class="live"><span class="dot" id="dot"></span><span id="liveTxt">live</span></div></div>
 
   <div class="card" id="tokbar" style="display:none">
-    <b>Zugriffs-Token benötigt.</b>
-    <input id="tokInput" placeholder="Token einfügen" autocomplete="off" style="margin-top:8px">
-    <button class="btn primary" id="tokSave" style="margin-top:8px;width:100%">Token speichern</button>
+    <b>Access token required.</b>
+    <input id="tokInput" placeholder="Paste token" autocomplete="off" style="margin-top:8px">
+    <button class="btn primary" id="tokSave" style="margin-top:8px;width:100%">Save token</button>
   </div>
 
-  <div class="warn" id="modeWarn" style="margin-bottom:12px">lädt…</div>
+  <div class="warn" id="modeWarn" style="margin-bottom:12px">loading…</div>
 
   <div class="kpis" id="kpis"></div>
 
   <div class="card">
     <div style="display:flex;gap:8px;align-items:center">
-      <div class="sub" style="flex:1">Tracking-Sync Shopify → PayPal</div>
-      <button class="btn ghost" id="test">Verbindung testen</button>
-      <button class="btn primary" id="plan">Plan erstellen (Dry-Run)</button>
+      <div class="sub" style="flex:1">Tracking sync Shopify → PayPal</div>
+      <button class="btn ghost" id="test">Test connection</button>
+      <button class="btn primary" id="plan">Create plan (dry run)</button>
     </div>
-    <div class="sub" id="planState" style="margin-top:10px">bereit — noch kein Plan erstellt</div>
+    <div class="sub" id="planState" style="margin-top:10px">ready — no plan created yet</div>
     <div class="res" id="testRes" style="display:none;margin-top:8px;font-size:13px"></div>
   </div>
 
   <div class="card">
-    <div class="sub" style="margin-bottom:8px">Zu übertragen (Vorschau)</div>
-    <div id="pushList" class="empty">Noch kein Plan. „Plan erstellen" drücken.</div>
+    <div class="sub" style="margin-bottom:8px">To transfer (preview)</div>
+    <div id="pushList" class="empty">No plan yet. Press "Create plan".</div>
     <div class="confirm" id="confirmBox" style="display:none">
-      <input type="checkbox" id="confirm"><label for="confirm" style="font-size:13px">Ich habe den Plan geprüft und möchte die Tracking-Daten an PayPal übertragen.</label>
+      <input type="checkbox" id="confirm"><label for="confirm" style="font-size:13px">I have reviewed the plan and want to transfer the tracking data to PayPal.</label>
     </div>
-    <button class="btn danger" id="push" style="width:100%;display:none" disabled>Tracking an PayPal übertragen</button>
+    <button class="btn danger" id="push" style="width:100%;display:none" disabled>Transfer tracking to PayPal</button>
   </div>
 
   <div class="card">
-    <div class="sub" style="margin-bottom:8px">Übersprungen</div>
+    <div class="sub" style="margin-bottom:8px">Skipped</div>
     <div id="skipList" class="empty">—</div>
   </div>
 
   <div class="card">
-    <div class="sub" style="margin-bottom:8px">Letzte Übertragung</div>
+    <div class="sub" style="margin-bottom:8px">Last transfer</div>
     <div id="pushResult" class="empty">—</div>
   </div>
 </div>
@@ -67,39 +67,39 @@ var lastPlan=null;
 function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('show')},3000)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]})}
 function hdr(){var h={'Content-Type':'application/json'};if(TOKEN)h['X-Synth-Token']=TOKEN;return h}
-function needTok(){if(!TOKEN){$('tokbar').style.display='block';toast('Token benötigt');return true}return false}
-var REASON={'no-tracking':'kein Tracking (noch nicht versandt)','no-paypal-match':'keine PayPal-Transaktion gefunden','already-tracked':'bereits in PayPal hinterlegt'};
+function needTok(){if(!TOKEN){$('tokbar').style.display='block';toast('Token required');return true}return false}
+var REASON={'no-tracking':'no tracking (not yet shipped)','no-paypal-match':'no PayPal transaction found','already-tracked':'already tracked in PayPal'};
 
 function renderStatus(d){
   $('dot').classList.remove('bad');
   var info=d.info||{};
   $('liveTxt').textContent=info.dataSource==='live'?'LIVE':'Demo';
-  $('ver').textContent='v'+(d.version||'?')+' · '+(info.dataSource==='live'?('Live · PayPal '+(info.paypalEnv||'')):'Demo-Modus');
+  $('ver').textContent='v'+(d.version||'?')+' · '+(info.dataSource==='live'?('Live · PayPal '+(info.paypalEnv||'')):'Demo mode');
   if(info.dataSource==='live'){
-    $('modeWarn').innerHTML='<b>Live-Modus.</b> Der Push schreibt echte Tracking-Daten in PayPal ('+esc(info.paypalEnv||'')+'). Immer erst den Dry-Run-Plan prüfen. Zugangsdaten bleiben lokal.';
+    $('modeWarn').innerHTML='<b>Live mode.</b> The push writes real tracking data into PayPal ('+esc(info.paypalEnv||'')+'). Always review the dry-run plan first. Credentials stay local.';
   }else{
-    $('modeWarn').innerHTML='<b>Demo-Modus.</b> Es werden synthetische Beispieldaten genutzt, <b>kein</b> Netzwerk, kein echter Push. Zum Verbinden eigener Konten: neu einrichten.';
+    $('modeWarn').innerHTML='<b>Demo mode.</b> Synthetic sample data is used, <b>no</b> network, no real push. To connect your own accounts: run setup again.';
   }
   var s=d.lastPlan&&d.lastPlan.summary, p=d.lastPush;
   $('kpis').innerHTML=
-    '<div class="kpi g"><small>Bereit z. Push</small><b>'+(s?s.toPush:'—')+'</b></div>'+
-    '<div class="kpi y"><small>Übersprungen</small><b>'+(s?s.skipped:'—')+'</b></div>'+
-    '<div class="kpi b"><small>Zugeordnet</small><b>'+(s?s.matched:'—')+'</b></div>'+
-    '<div class="kpi"><small>Letzter Push</small><b>'+(p?(p.pushed+'/'+(p.pushed+p.failed)):'—')+'</b></div>';
+    '<div class="kpi g"><small>Ready to push</small><b>'+(s?s.toPush:'—')+'</b></div>'+
+    '<div class="kpi y"><small>Skipped</small><b>'+(s?s.skipped:'—')+'</b></div>'+
+    '<div class="kpi b"><small>Matched</small><b>'+(s?s.matched:'—')+'</b></div>'+
+    '<div class="kpi"><small>Last push</small><b>'+(p?(p.pushed+'/'+(p.pushed+p.failed)):'—')+'</b></div>';
 }
 
 function renderPlan(plan){
   lastPlan=plan;
   var tp=plan.toPush||[], sk=plan.skipped||[];
   if(!tp.length){
-    $('pushList').className='empty';$('pushList').innerHTML='Nichts zu übertragen.';
+    $('pushList').className='empty';$('pushList').innerHTML='Nothing to transfer.';
     $('confirmBox').style.display='none';$('push').style.display='none';
   }else{
     $('pushList').className='';
     $('pushList').innerHTML=tp.map(function(it){
       return '<label class="item"><input type="checkbox" class="pick" data-id="'+esc(it.shopifyOrderId)+'" checked>'+
         '<span><b>'+esc(it.ref||it.shopifyOrderId)+'</b> → '+esc(it.trackingNumber)+
-        '<span class="pill">'+esc(it.carrier)+'</span>'+(it.amountWarning?'<span class="pill warn">Betrag prüfen</span>':'')+
+        '<span class="pill">'+esc(it.carrier)+'</span>'+(it.amountWarning?'<span class="pill warn">Check amount</span>':'')+
         '<div class="sub">PayPal '+esc(it.paypalTransactionId)+'</div></span></label>';
     }).join('');
     $('confirmBox').style.display='flex';$('push').style.display='block';
@@ -110,7 +110,7 @@ function renderPlan(plan){
     html+=byR[k].map(function(x){return '<div class="item"><span>'+esc(x.ref||x.shopifyOrderId)+'</span></div>'}).join('');
   });
   $('skipList').className=sk.length?'':'empty';$('skipList').innerHTML=sk.length?html:'—';
-  $('planState').textContent='Plan: '+tp.length+' bereit · '+sk.length+' übersprungen · Quelle '+(plan.source||'?');
+  $('planState').textContent='Plan: '+tp.length+' ready · '+sk.length+' skipped · source '+(plan.source||'?');
   updatePushBtn();
 }
 function updatePushBtn(){
@@ -122,40 +122,40 @@ function refresh(){ fetch('/api/v1/status',{headers:hdr()}).then(function(r){ret
 
 $('plan').onclick=function(){
   if(needTok())return;
-  $('plan').disabled=true;$('planState').textContent='Plan wird erstellt…';
+  $('plan').disabled=true;$('planState').textContent='Creating plan…';
   fetch('/api/v1/plan',{method:'POST',headers:hdr()}).then(function(r){return r.json()}).then(function(d){
     $('plan').disabled=false;
-    if(d.ok){renderPlan(d.plan);toast('Plan erstellt: '+d.plan.summary.toPush+' bereit');refresh();}
-    else{toast(d.message||'Fehler');if(/token/i.test(d.message||''))$('tokbar').style.display='block';$('planState').textContent='Fehler: '+esc(d.message||'');}
-  }).catch(function(){$('plan').disabled=false;toast('Verbindungsfehler')});
+    if(d.ok){renderPlan(d.plan);toast('Plan created: '+d.plan.summary.toPush+' ready');refresh();}
+    else{toast(d.message||'Error');if(/token/i.test(d.message||''))$('tokbar').style.display='block';$('planState').textContent='Error: '+esc(d.message||'');}
+  }).catch(function(){$('plan').disabled=false;toast('Connection error')});
 };
 $('test').onclick=function(){
   if(needTok())return;
-  var el=$('testRes');el.style.display='block';el.textContent='Teste Verbindungen…';
+  var el=$('testRes');el.style.display='block';el.textContent='Testing connections…';
   fetch('/api/v1/test-connection',{method:'POST',headers:hdr()}).then(function(r){return r.json()}).then(function(d){
     var t=d.tests||{};
     el.innerHTML='PayPal: '+(t.paypal&&t.paypal.ok?'✓':'✗')+' '+esc((t.paypal&&t.paypal.message)||'')+'<br>Shopify: '+(t.shopify&&t.shopify.ok?'✓':'✗')+' '+esc((t.shopify&&t.shopify.message)||'');
-  }).catch(function(){el.textContent='Verbindungsfehler'});
+  }).catch(function(){el.textContent='Connection error'});
 };
 document.addEventListener('change',function(e){ if(e.target&&(e.target.id==='confirm'||e.target.classList.contains('pick')))updatePushBtn(); });
 
 $('push').onclick=function(){
   if(needTok())return;
-  if(!$('confirm').checked){toast('Bitte zuerst bestätigen');return}
+  if(!$('confirm').checked){toast('Please confirm first');return}
   var ids=[].slice.call(document.querySelectorAll('.pick:checked')).map(function(c){return c.getAttribute('data-id')});
-  if(!ids.length){toast('Nichts ausgewählt');return}
-  $('push').disabled=true;$('push').textContent='Übertrage…';
+  if(!ids.length){toast('Nothing selected');return}
+  $('push').disabled=true;$('push').textContent='Transferring…';
   fetch('/api/v1/push',{method:'POST',headers:hdr(),body:JSON.stringify({confirm:true,items:ids})}).then(function(r){return r.json()}).then(function(d){
-    $('push').textContent='Tracking an PayPal übertragen';
-    if(d.ok){ toast('Übertragen: '+d.pushed); }
-    else{ toast('Teilweise/fehlgeschlagen'); }
+    $('push').textContent='Transfer tracking to PayPal';
+    if(d.ok){ toast('Transferred: '+d.pushed); }
+    else{ toast('Partial/failed'); }
     $('pushResult').className='';
-    $('pushResult').innerHTML='<div class="sub">'+esc(d.at||'')+' · Quelle '+esc(d.source||'')+' · '+(d.pushed||0)+' ok / '+(d.failed||0)+' Fehler</div>'+
+    $('pushResult').innerHTML='<div class="sub">'+esc(d.at||'')+' · source '+esc(d.source||'')+' · '+(d.pushed||0)+' ok / '+(d.failed||0)+' errors</div>'+
       (d.results||[]).map(function(x){return '<div class="item"><span>'+esc(x.ref||'')+' → '+esc(x.trackingNumber||'')+' <span class="pill">'+esc(x.carrier||'')+'</span> <span class="sub">'+esc(x.status||'')+'</span></span></div>'}).join('');
     $('confirm').checked=false;updatePushBtn();refresh();
-  }).catch(function(){$('push').disabled=false;$('push').textContent='Tracking an PayPal übertragen';toast('Verbindungsfehler')});
+  }).catch(function(){$('push').disabled=false;$('push').textContent='Transfer tracking to PayPal';toast('Connection error')});
 };
-$('tokSave').onclick=function(){var v=$('tokInput').value.trim();if(!v)return;TOKEN=v;try{localStorage.setItem('synth_paypal-sync_token',v)}catch(e){}$('tokbar').style.display='none';toast('Token gespeichert');refresh()};
+$('tokSave').onclick=function(){var v=$('tokInput').value.trim();if(!v)return;TOKEN=v;try{localStorage.setItem('synth_paypal-sync_token',v)}catch(e){}$('tokbar').style.display='none';toast('Token saved');refresh()};
 if(!TOKEN)$('tokbar').style.display='block';
 refresh();setInterval(refresh,5000);
 </script>

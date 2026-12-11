@@ -1,17 +1,17 @@
 'use strict';
 /*
- * tracksync.js — reine, abhängigkeitsfreie Planung des Tracking-Syncs.
- * Baut aus (PayPal-Transaktionen + Shopify-Bestellungen mit Tracking) einen PLAN,
- * welche Tracking-Nummer an welche PayPal-Transaktion geschrieben würde.
+ * tracksync.js — pure, dependency-free planning of the tracking sync.
+ * From (PayPal transactions + Shopify orders with tracking) it builds a PLAN
+ * of which tracking number would be written to which PayPal transaction.
  *
- * KEINE Netzwerk-/Schreibaktion. Reine Berechnung über übergebene Daten.
- * Der tatsächliche Push an PayPal passiert getrennt (src/paypal.js), nur nach Bestätigung.
+ * NO network/write action. Pure computation over the passed-in data.
+ * The actual push to PayPal happens separately (src/paypal.js), only after confirmation.
  */
 const { reconcile, normRef } = require('./reconcile');
 
 const clean = x => String(x == null ? '' : x).trim();
 
-// Erlaubte PayPal-Carrier-Kurzschlüssel (Auswahl). 'OTHER' braucht i.d.R. carrier_name_other.
+// Allowed PayPal carrier short keys (a selection). 'OTHER' usually needs carrier_name_other.
 const CARRIERS = ['DHL', 'DEUTSCHE_POST', 'DPD', 'GLS', 'HERMES', 'UPS', 'FEDEX', 'DHL_GLOBAL_MAIL', 'OTHER'];
 
 function normCarrier(c, fallback) {
@@ -33,7 +33,7 @@ function buildPlan(paypalTxns, shopifyOrders, opts) {
   const defaultCarrier = o.defaultCarrier || 'OTHER';
   const orders = Array.isArray(shopifyOrders) ? shopifyOrders : [];
 
-  // Referenz-Zuordnung über die bestehende Reconcile-Logik (matched + discrepancies sind beide ref-Treffer).
+  // Reference matching via the existing reconcile logic (matched + discrepancies are both ref hits).
   const rec = reconcile(paypalTxns, orders);
   const ppByOrderId = new Map();
   for (const m of rec.matched) ppByOrderId.set(m.shopifyOrderId, { paypalTransactionId: m.paypalTransactionId, amountWarning: false });
@@ -76,7 +76,7 @@ function buildPlan(paypalTxns, shopifyOrders, opts) {
   };
 }
 
-// PayPal trackers-batch Payload aus Plan-Items bauen (reine Transformation, kein Netzwerk).
+// Build the PayPal trackers-batch payload from plan items (pure transformation, no network).
 function toPaypalBatch(items) {
   return {
     trackers: (items || []).map(it => {

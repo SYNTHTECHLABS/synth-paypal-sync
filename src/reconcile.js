@@ -1,16 +1,16 @@
 'use strict';
 /*
- * reconcile.js — reine, abhängigkeitsfreie Abgleich-Logik (Dry-Run).
- * Ordnet PayPal-Transaktionen Shopify-Bestellungen zu — über Referenz + Betrag.
- * KEINE externen Aufrufe, KEINE Netzwerk-/Schreibaktion. Nur Berechnung über übergebene Daten.
+ * reconcile.js — pure, dependency-free matching logic (dry run).
+ * Matches PayPal transactions to Shopify orders — via reference + amount.
+ * NO external calls, NO network/write action. Pure computation over the passed-in data.
  */
 
-const AMOUNT_TOLERANCE = 0.02; // EUR — kleine Rundungsdifferenzen gelten als Treffer
+const AMOUNT_TOLERANCE = 0.02; // EUR — small rounding differences count as a hit
 
 const clean = x => String(x == null ? '' : x).trim();
 
-// Referenz normalisieren: "#BF 1001", "bf-1001", "BF1001" -> "#BF1001".
-// Fallback: alphanumerische Grobnormalisierung, damit beliebige Referenzen vergleichbar sind.
+// Normalize reference: "#BF 1001", "bf-1001", "BF1001" -> "#BF1001".
+// Fallback: coarse alphanumeric normalization so that arbitrary references become comparable.
 function normRef(v) {
   const s = clean(v);
   if (!s) return '';
@@ -47,7 +47,7 @@ function reconcile(paypalTxns, shopifyOrders) {
   const pp = Array.isArray(paypalTxns) ? paypalTxns : [];
   const sh = Array.isArray(shopifyOrders) ? shopifyOrders : [];
 
-  // Shopify nach normalisierter Referenz indizieren (erste gewinnt bei Dubletten).
+  // Index Shopify by normalized reference (first wins on duplicates).
   const shopByRef = new Map();
   for (const o of sh) {
     const key = normRef(o.ref);

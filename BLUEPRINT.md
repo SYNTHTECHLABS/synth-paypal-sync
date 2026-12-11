@@ -1,44 +1,44 @@
 # BLUEPRINT — SYNTH.PAYPAL SYNC
 
-## Kurz
-Lokaler Referenz-Abgleich zwischen PayPal und Shopify: ordnet Zahlungen den Bestellungen zu
-(über Bestellreferenz + Betrag) und zeigt Treffer, offene Posten und Betrags-Abweichungen.
-**Dry-Run über synthetische Demo-Daten** — abhängigkeitsfrei, bindet 127.0.0.1.
+## In brief
+Local reference reconciliation between PayPal and Shopify: matches payments to orders
+(via order reference + amount) and shows hits, open items and amount discrepancies.
+**Dry run over synthetic demo data** — dependency-free, binds 127.0.0.1.
 
-## Problem/Nutzen
-Im Shop-Alltag stimmen PayPal-Eingänge und Shopify-Bestellungen nicht immer sauber überein
-(fehlende Referenz, Teilzahlung, falscher Betrag). Dieser Blueprint zeigt die Abgleich-Logik
-als sichere Referenz: man sieht sofort, welche Zahlungen zugeordnet sind, welche offen bleiben
-und wo Beträge abweichen — ohne je einen Live-Dienst zu berühren.
+## Problem/benefit
+In day-to-day shop operations, PayPal receipts and Shopify orders don't always line up cleanly
+(missing reference, partial payment, wrong amount). This blueprint shows the matching logic
+as a safe reference: you immediately see which payments are matched, which stay open
+and where amounts diverge — without ever touching a live service.
 
-## Architektur
+## Architecture
 ```
 Browser (+Token) → src/server.js (src/synth-kit.js)
    demo/paypal-transactions.json  ┐
-   demo/shopify-orders.json       ┴→ src/reconcile.js (rein, keine I/O)
+   demo/shopify-orders.json       ┴→ src/reconcile.js (pure, no I/O)
    Report → in-memory + ~/.local/share/synth/paypal-sync/report.json (0600)
 ```
-Abgleich (`reconcile`):
-1. Shopify nach normalisierter Referenz indizieren (`#BF1234`-Muster, Fallback alphanumerisch).
-2. Je PayPal-Txn: Referenz suchen → Betrag vergleichen (Toleranz 0,02 EUR, gleiche Währung).
-3. Treffer → `matched`; Referenz passt, Betrag nicht → `discrepancies`; keine Referenz/keine
-   Bestellung → `unmatchedPaypal`; nicht konsumierte Bestellungen → `unmatchedShopify`.
+Reconciliation (`reconcile`):
+1. Index Shopify by normalized reference (`#BF1234` pattern, alphanumeric fallback).
+2. Per PayPal txn: look up reference → compare amount (tolerance 0.02 EUR, same currency).
+3. Hit → `matched`; reference matches, amount doesn't → `discrepancies`; no reference / no
+   order → `unmatchedPaypal`; unconsumed orders → `unmatchedShopify`.
 
-Zero-dep (nur Node-Standardmodule). Keine externen Prozesse, kein Netzwerk.
+Zero-dep (Node standard modules only). No external processes, no network.
 
 ## Workflow (MVP)
-Setup (nur Port) → Dashboard zeigt Demo-Txns/Bestellungen → **„Abgleich starten"** (Token) →
-Report mit Zugeordnet/Abweichungen/Offen-PayPal/Offen-Shopify. `GET /api/v1/report` holt ihn erneut.
+Setup (port only) → dashboard shows demo txns/orders → **"Start reconciliation"** (token) →
+report with matched/discrepancies/open-PayPal/open-Shopify. `GET /api/v1/report` fetches it again.
 
-## Sicherheit
-Siehe SECURITY.md. Kernregeln: keine API-Keys (weder gespeichert noch im Repo); nur synthetische
-Demo-Daten; Token+Origin für `POST /api/v1/sync`; Loopback-Bindung; Live-Sync bewusst out of scope.
+## Security
+See SECURITY.md. Core rules: no API keys (neither stored nor in the repo); synthetic
+demo data only; token+origin for `POST /api/v1/sync`; loopback binding; live sync deliberately out of scope.
 
-## Getestet
-`tests/smoke.sh`: Health, Setup-Token, Demo-Daten geladen, 401 ohne Token, Dry-Run-Abgleich
-(`matched>0` **und** mindestens ein offener Posten), `GET /api/v1/report`. Tool-frei, kein Netz.
-Offen: reale PayPal-/Shopify-Exportformate (CSV/API), große Datenmengen, Mehrwährung, Teilzahlungen,
-Gerätetest/Screenshots.
+## Tested
+`tests/smoke.sh`: health, setup token, demo data loaded, 401 without token, dry-run reconciliation
+(`matched>0` **and** at least one open item), `GET /api/v1/report`. Tool-free, no network.
+Open: real PayPal/Shopify export formats (CSV/API), large data volumes, multi-currency, partial payments,
+device test/screenshots.
 
-## Lizenz
-`pending`. Eigener Code abhängigkeitsfrei (nur Node-Standardmodule).
+## License
+`pending`. Own code dependency-free (Node standard modules only).

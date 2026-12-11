@@ -1,11 +1,11 @@
 'use strict';
 /*
- * synth-kit — gemeinsamer, abhängigkeitsfreier Server-Kern für SYNTH.UNIVERSE-Apps.
- * Liefert: Pfade (pro Slug), Config+Token, Auth (Token+Origin), HTTP-Helfer,
- * Setup-Modus, /api/v1/health & /api/v1/status, statische web/-Auslieferung.
- * Jede App übergibt nur ihre Domänen-Routen.
+ * synth-kit — shared, dependency-free server core for SYNTH.UNIVERSE apps.
+ * Provides: paths (per slug), config+token, auth (token+origin), HTTP helpers,
+ * setup mode, /api/v1/health & /api/v1/status, static web/ serving.
+ * Each app passes only its domain routes.
  *
- * Verwendung:
+ * Usage:
  *   const kit = require('./synth-kit');
  *   const app = kit.create({ slug:'gemini-gateway', name:'SYNTH.GEMINI GATEWAY', version:'0.1.0', defaultPort:3053, webDir:__dirname+'/../web' });
  *   app.serve({ status: async()=>({...}), onSetup:(body,cfg)=>({...}), routes: async(ctx)=>{ ...; return true|false } });
@@ -39,7 +39,7 @@ function create(opts) {
   const makeToken = () => crypto.randomBytes(24).toString('hex');
 
   function json(res, code, obj) { const b = JSON.stringify(obj); res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }); res.end(b); }
-  function sendFile(res, file, type) { try { const buf = fs.readFileSync(file); res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store', 'x-frame-options': 'DENY', 'x-content-type-options': 'nosniff' }); res.end(buf); } catch (e) { json(res, 404, { ok: false, message: 'nicht gefunden' }); } }
+  function sendFile(res, file, type) { try { const buf = fs.readFileSync(file); res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store', 'x-frame-options': 'DENY', 'x-content-type-options': 'nosniff' }); res.end(buf); } catch (e) { json(res, 404, { ok: false, message: 'not found' }); } }
   function readBody(req, limit) { return new Promise(r => { let raw = '', n = 0; const max = limit || 512 * 1024; req.on('data', d => { n += d.length; if (n > max) req.destroy(); else raw += d; }); req.on('end', () => { try { r(JSON.parse(raw || '{}')); } catch (e) { r(null); } }); req.on('error', () => r(null)); }); }
 
   function tokenOk(provided, expected) { if (!provided || !expected) return false; const a = Buffer.from(String(provided)), b = Buffer.from(String(expected)); if (a.length !== b.length) return false; try { return crypto.timingSafeEqual(a, b); } catch (e) { return false; } }
@@ -64,31 +64,31 @@ function create(opts) {
       if (setupMode) {
         if (method === 'GET' && (p === '/' || p === '/setup')) return sendFile(res, path.join(WEB_DIR, 'setup.html'), 'text/html; charset=utf-8');
         if (method === 'POST' && p === '/api/v1/setup') {
-          if (!originOk(req, PORT)) return json(res, 403, { ok: false, message: 'Origin abgelehnt' });
-          const body = await readBody(req); if (!body) return json(res, 400, { ok: false, message: 'ungültiger Body' });
+          if (!originOk(req, PORT)) return json(res, 403, { ok: false, message: 'Origin rejected' });
+          const body = await readBody(req); if (!body) return json(res, 400, { ok: false, message: 'invalid body' });
           const token = makeToken();
           let newCfg = { schema: 'synth-' + SLUG + '-config/1', port: Number(body.port) || PORT, bind: '127.0.0.1', token, created: nowIso() };
           if (appDef.onSetup) { try { newCfg = Object.assign(newCfg, appDef.onSetup(body, newCfg) || {}); } catch (e) {} }
           saveConfig(newCfg);
-          return json(res, 200, { ok: true, token, port: newCfg.port, message: 'Einrichtung abgeschlossen.' });
+          return json(res, 200, { ok: true, token, port: newCfg.port, message: 'Setup complete.' });
         }
-        // Optionaler Verbindungstest WÄHREND der Einrichtung (kein Token vorhanden; nur Origin-geprüft;
-        // speichert NICHTS). Die App entscheidet in onSetupTest, was getestet wird.
+        // Optional connection test DURING setup (no token present; origin-checked only;
+        // stores NOTHING). The app decides in onSetupTest what gets tested.
         if (method === 'POST' && p === '/api/v1/setup-test' && appDef.onSetupTest) {
-          if (!originOk(req, PORT)) return json(res, 403, { ok: false, message: 'Origin abgelehnt' });
-          const body = await readBody(req); if (!body) return json(res, 400, { ok: false, message: 'ungültiger Body' });
+          if (!originOk(req, PORT)) return json(res, 403, { ok: false, message: 'Origin rejected' });
+          const body = await readBody(req); if (!body) return json(res, 400, { ok: false, message: 'invalid body' });
           try { const out = await appDef.onSetupTest(body); return json(res, 200, Object.assign({ ok: true }, out || {})); }
           catch (e) { return json(res, 200, { ok: false, message: String((e && e.message) || e) }); }
         }
         if (p.startsWith('/web/')) return serveAsset(res, p);
-        return json(res, 503, { ok: false, message: 'Setup erforderlich. Öffne / im Browser.' });
+        return json(res, 503, { ok: false, message: 'Setup required. Open / in the browser.' });
       }
 
-      // Auth-Gate für mutierende Methoden
+      // Auth gate for mutating methods
       const requireAuth = () => {
-        if (!originOk(req, PORT)) { json(res, 403, { ok: false, message: 'Origin abgelehnt' }); return false; }
+        if (!originOk(req, PORT)) { json(res, 403, { ok: false, message: 'Origin rejected' }); return false; }
         const tok = req.headers['x-synth-token'] || u.searchParams.get('token');
-        if (!tokenOk(tok, cfg.token)) { json(res, 401, { ok: false, message: 'Token fehlt oder falsch' }); return false; }
+        if (!tokenOk(tok, cfg.token)) { json(res, 401, { ok: false, message: 'Token missing or wrong' }); return false; }
         return true;
       };
       if (method !== 'GET' && !requireAuth()) return;
@@ -97,12 +97,12 @@ function create(opts) {
       if (method === 'GET' && p === '/api/v1/status') { const s = appDef.status ? await appDef.status() : {}; return json(res, 200, Object.assign({ app: NAME, version: VERSION, time: nowIso() }, s)); }
       if (p.startsWith('/web/')) return serveAsset(res, p);
 
-      // App-eigene Routen
+      // App's own routes
       if (appDef.routes) {
         const handled = await appDef.routes({ req, res, url: u, method, pathname: p, config: cfg, json, sendFile, readBody, LOG_DIR, DATA_DIR });
         if (handled) return;
       }
-      return json(res, 404, { ok: false, message: 'nicht gefunden' });
+      return json(res, 404, { ok: false, message: 'not found' });
     };
 
     http.createServer(handler).listen(PORT, HOST, () => {

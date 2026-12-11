@@ -1,4 +1,4 @@
-/* SYNTH.UNIVERSE — gemeinsame Optik (dunkel, Terminal, grün/blau). Mobil-first. */
+/* SYNTH.UNIVERSE — shared look (dark, terminal, green/blue). Mobile-first. */
 :root{--bg:#070d0c;--card:#0e1b18;--card2:#12241f;--line:#1f3a33;--text:#eafff5;--muted:#8fb0a6;
   --green:#4fe59a;--yellow:#ffd36e;--red:#ff8585;--blue:#6bc6ff;--r:16px;--safe-b:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}

@@ -1,5 +1,5 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# SYNTH.PAYPAL SYNC — Lifecycle-CLI. Platzhalter paypal-sync wird von new-app.sh ersetzt.
+# SYNTH.PAYPAL SYNC — lifecycle CLI. Placeholder paypal-sync is replaced by new-app.sh.
 set -u
 SLUG="paypal-sync"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -11,18 +11,18 @@ PIDFILE="$DATA_DIR/server.pid"; LOG="$DATA_DIR/logs/server.log"; mkdir -p "$DATA
 port(){ node -e "try{console.log(require('$CONFIG_DIR/config.json').port)}catch(e){console.log('?')}" 2>/dev/null||echo '?'; }
 running(){ [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE" 2>/dev/null)" 2>/dev/null; }
 case "${1:-}" in
-  start) running && { echo "läuft bereits (PID $(cat "$PIDFILE"))"; exit 0; }
+  start) running && { echo "already running (PID $(cat "$PIDFILE"))"; exit 0; }
     setsid nohup node "$SERVER" >>"$LOG" 2>&1 < /dev/null & echo $! > "$PIDFILE"
     node -e "setTimeout(function(){},1000)" 2>/dev/null
-    running && echo "gestartet PID $(cat "$PIDFILE") → http://127.0.0.1:$(port)/" || { echo "Start fehlgeschlagen, siehe $LOG"; exit 1; };;
-  stop) running || { echo "war nicht aktiv"; rm -f "$PIDFILE"; exit 0; }
+    running && echo "started PID $(cat "$PIDFILE") → http://127.0.0.1:$(port)/" || { echo "Start failed, see $LOG"; exit 1; };;
+  stop) running || { echo "was not active"; rm -f "$PIDFILE"; exit 0; }
     pid="$(cat "$PIDFILE")"; kill -TERM "$pid" 2>/dev/null
     for i in 1 2 3 4 5; do kill -0 "$pid" 2>/dev/null||break; node -e "setTimeout(function(){},1000)" 2>/dev/null; done
-    kill -0 "$pid" 2>/dev/null && kill -KILL "$pid" 2>/dev/null; rm -f "$PIDFILE"; echo "gestoppt";;
+    kill -0 "$pid" 2>/dev/null && kill -KILL "$pid" 2>/dev/null; rm -f "$PIDFILE"; echo "stopped";;
   restart) "$0" stop; "$0" start;;
   status) running && echo "RUNNING pid=$(cat "$PIDFILE") port=$(port)" || echo "STOPPED";;
-  doctor) echo "node:$(node -v 2>/dev/null) server:$([ -f "$SERVER" ]&&echo OK||echo FEHLT) config:$([ -f "$CONFIG_DIR/config.json" ]&&echo OK||echo '—') port:$(port)";
-    node -e "require('$SERVER')" >/dev/null 2>&1 && echo "syntax:OK" || echo "syntax:FEHLER";;
-  logs) tail -n "${2:-60}" "$LOG" 2>/dev/null||echo "kein Log";;
-  *) echo "Verwendung: synth-$SLUG {start|stop|restart|status|doctor|logs}"; exit 1;;
+  doctor) echo "node:$(node -v 2>/dev/null) server:$([ -f "$SERVER" ]&&echo OK||echo MISSING) config:$([ -f "$CONFIG_DIR/config.json" ]&&echo OK||echo '—') port:$(port)";
+    node -e "require('$SERVER')" >/dev/null 2>&1 && echo "syntax:OK" || echo "syntax:ERROR";;
+  logs) tail -n "${2:-60}" "$LOG" 2>/dev/null||echo "no log";;
+  *) echo "Usage: synth-$SLUG {start|stop|restart|status|doctor|logs}"; exit 1;;
 esac

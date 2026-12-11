@@ -1,62 +1,62 @@
-# Zugangsdaten beschaffen (PayPal & Shopify)
+# Obtaining credentials (PayPal & Shopify)
 
-SYNTH.PAYPAL SYNC läuft im **Demo-Modus** ganz ohne diese Schritte. Für den **Live-Modus**
-(echtes Tracking an PayPal schreiben) brauchst du einmalig zwei Zugänge. Alles bleibt **lokal
-auf deinem Gerät** (`config.json`, 0600) — nichts wird hochgeladen oder in ein Repo gelegt.
+SYNTH.PAYPAL SYNC runs in **demo mode** without any of these steps. For **live mode**
+(writing real tracking to PayPal) you need two credentials, set up once. Everything stays **local
+on your device** (`config.json`, 0600) — nothing is uploaded or placed in a repo.
 
-> Reihenfolge-Tipp: zuerst **Sandbox** (PayPals Testumgebung) ausprobieren, dann auf **Live** umstellen.
+> Order tip: try **sandbox** first (PayPal's test environment), then switch to **live**.
 
 ---
 
-## 1. PayPal — REST-App (Client-ID & Secret)
+## 1. PayPal — REST app (client ID & secret)
 
-1. Einloggen auf <https://developer.paypal.com/dashboard/> (mit deinem normalen PayPal-Konto).
-2. Oben zwischen **Sandbox** und **Live** wählen.
+1. Log in at <https://developer.paypal.com/dashboard/> (with your normal PayPal account).
+2. Switch between **Sandbox** and **Live** at the top.
 3. **Apps & Credentials → Create App**.
-4. Name vergeben (z. B. „SYNTH Tracking Sync"), App-Typ **Merchant**.
-5. Du erhältst **Client ID** und **Secret** → genau diese trägst du im Assistenten ein.
+4. Give it a name (e.g. "SYNTH Tracking Sync"), app type **Merchant**.
+5. You receive a **Client ID** and **Secret** → these are exactly what you enter in the wizard.
 
-**Wichtig für den Tracking-Sync:**
-- Die App braucht Zugriff auf **Transaction Search** (Reporting) und **Shipping/Tracking**.
-  In „Features" der App **Transaction Search** aktivieren, falls vorhanden.
-- Die **Transaktionssuche** liefert Daten erst einige Stunden nach der Zahlung und max. 31 Tage pro Abruf.
-- Damit die Zuordnung klappt, sollte die **PayPal-Rechnungsnummer (invoice_id)** der
-  **Shopify-Bestellnummer** entsprechen (bei den meisten Shopify-PayPal-Anbindungen der Fall).
+**Important for the tracking sync:**
+- The app needs access to **Transaction Search** (reporting) and **Shipping/Tracking**.
+  Enable **Transaction Search** under the app's "Features" if available.
+- The **transaction search** only returns data a few hours after payment and max. 31 days per query.
+- For matching to work, the **PayPal invoice number (invoice_id)** should match the
+  **Shopify order number** (the case with most Shopify-PayPal integrations).
 
 ---
 
-## 2. Shopify — Custom App (Admin-API-Token)
+## 2. Shopify — custom app (Admin API token)
 
-1. Im **Shopify-Admin**: **Einstellungen → Apps und Vertriebskanäle → Apps entwickeln**
-   (ggf. „Entwicklung von Apps erlauben" aktivieren).
-2. **App erstellen** → Name z. B. „SYNTH Tracking Sync".
-3. **Konfiguration → Admin API-Integration → Scopes** setzen:
+1. In the **Shopify Admin**: **Settings → Apps and sales channels → Develop apps**
+   (enable "Allow custom app development" if needed).
+2. **Create an app** → name e.g. "SYNTH Tracking Sync".
+3. **Configuration → Admin API integration → Scopes**, set:
    - `read_orders`
    - `read_fulfillments`
-   - `read_merchant_managed_fulfillment_orders` *(falls vorhanden)*
-4. **Installieren** → unter **API-Zugangsdaten** den **Admin API access token** kopieren
-   (beginnt mit `shpat_`, wird nur **einmal** angezeigt).
-5. Im Assistenten eintragen:
-   - **Shop-Domain:** `deinshop.myshopify.com`
-   - **Token:** der `shpat_…`-Wert
-   - **API-Version:** Standard `2024-10` passt meist.
+   - `read_merchant_managed_fulfillment_orders` *(if available)*
+4. **Install** → under **API credentials** copy the **Admin API access token**
+   (starts with `shpat_`, shown only **once**).
+5. Enter in the wizard:
+   - **Shop domain:** `yourshop.myshopify.com`
+   - **Token:** the `shpat_…` value
+   - **API version:** the default `2024-10` usually fits.
 
 ---
 
-## 3. Im Assistenten verbinden
+## 3. Connect in the wizard
 
-Beim Einrichten **Live** wählen → PayPal- und Shopify-Felder ausfüllen → jeweils
-**„Verbindung testen"** drücken. Grün = passt. Dann **abschließen**.
+During setup choose **Live** → fill in the PayPal and Shopify fields → press
+**"Test connection"** for each. Green = good. Then **finish**.
 
-Im Dashboard: **„Plan erstellen (Dry-Run)"** zeigt, was übertragen würde. Erst wenn das
-stimmt, Haken bei der Bestätigung setzen und **„Tracking an PayPal übertragen"**.
+In the dashboard: **"Create plan (dry run)"** shows what would be transferred. Only once that
+is correct, tick the confirmation and **"Transfer tracking to PayPal"**.
 
 ---
 
-## Sicherheit
+## Security
 
-- Client-Secret und Shopify-Token sind **Passwörter** — niemand sonst braucht sie.
-- Sie liegen nur in `~/.config/synth/paypal-sync/config.json` (Rechte 0600) auf deinem Gerät.
-- Diese Datei ist per `.gitignore` ausgeschlossen und darf **nie** committed oder geteilt werden.
-- Scopes bewusst klein halten (nur lesen bei Shopify; PayPal schreibt ausschließlich Tracking).
-- Verdacht auf Leak? Token im jeweiligen Dashboard **widerrufen** und neu erzeugen.
+- The client secret and Shopify token are **passwords** — nobody else needs them.
+- They live only in `~/.config/synth/paypal-sync/config.json` (permissions 0600) on your device.
+- This file is excluded via `.gitignore` and must **never** be committed or shared.
+- Keep scopes deliberately small (read-only for Shopify; PayPal only writes tracking).
+- Suspect a leak? **Revoke** the token in the respective dashboard and generate a new one.

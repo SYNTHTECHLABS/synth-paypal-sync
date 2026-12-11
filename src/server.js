@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 'use strict';
 /*
- * SYNTH.PAYPAL SYNC — Tracking-Sync Shopify -> PayPal (Blueprint).
- * Liest Tracking-Nummern aus erfüllten Shopify-Bestellungen und schreibt sie an die
- * passende PayPal-Transaktion (PayPal "Add Tracking" / trackers-batch).
+ * SYNTH.PAYPAL SYNC — tracking sync Shopify -> PayPal (blueprint).
+ * Reads tracking numbers from fulfilled Shopify orders and writes them to the
+ * matching PayPal transaction (PayPal "Add Tracking" / trackers-batch).
  *
- * SICHERHEIT / ABLAUF:
- *  - Zwei Datenquellen: DEMO (gebündelte synthetische Daten, KEIN Netzwerk) und LIVE (eigene Keys).
- *  - Keys kommen NUR aus der lokalen config.json (Setup-Assistent), 0600, nie im Repo.
- *  - Immer erst PLAN (Dry-Run). Der echte Push an PayPal ist eine PRODUKTIVE Aktion und
- *    läuft NUR mit { confirm:true } über POST /api/v1/push.
+ * SECURITY / FLOW:
+ *  - Two data sources: DEMO (bundled synthetic data, NO network) and LIVE (your own keys).
+ *  - Keys come ONLY from the local config.json (setup wizard), 0600, never in the repo.
+ *  - Always PLAN first (dry run). The real push to PayPal is a LIVE action and
+ *    runs ONLY with { confirm:true } via POST /api/v1/push.
  */
 const fs = require('fs');
 const path = require('path');
@@ -27,7 +27,7 @@ const PUSH_FILE = path.join(app.DATA_DIR, 'last-push.json');
 function loadDemo(name, fb) { try { return JSON.parse(fs.readFileSync(path.join(DEMO_DIR, name), 'utf8')); } catch (e) { return fb; } }
 function demoData() { return { paypal: loadDemo('paypal-transactions.json', []), shopify: loadDemo('shopify-orders.json', []) }; }
 
-// Nicht-geheime Sicht auf die Konfiguration (für Dashboard). Secrets werden NIE ausgegeben.
+// Non-secret view of the configuration (for the dashboard). Secrets are NEVER emitted.
 function safeInfo(cfg) {
   cfg = cfg || {};
   return {
@@ -43,7 +43,7 @@ function safeInfo(cfg) {
   };
 }
 
-// Daten je nach Quelle beschaffen.
+// Gather data depending on the source.
 async function gather(cfg) {
   if ((cfg && cfg.dataSource) === 'live') {
     const end = new Date();
@@ -78,7 +78,7 @@ const APP_DEF = {
       lookbackDays: Math.min(31, Math.max(1, Number(b.lookbackDays) || 31)),
       shopifyApiVersion: String(b.shopifyApiVersion || '2024-10')
     };
-    // Keys nur im Live-Modus speichern (lokal, 0600). Leere Felder nicht überschreiben-löschen hier: Setup ist Erststart.
+    // Store keys only in live mode (local, 0600). Don't overwrite-clear empty fields here: setup is first start.
     if (src === 'live') {
       out.paypalClientId = String(b.paypalClientId || '').trim();
       out.paypalSecret = String(b.paypalSecret || '').trim();
@@ -88,7 +88,7 @@ const APP_DEF = {
     return out;
   },
 
-  // Verbindungstest während der Einrichtung (speichert nichts).
+  // Connection test during setup (stores nothing).
   async onSetupTest(body) {
     const b = body || {};
     const target = b.target || 'both';
@@ -115,18 +115,18 @@ const APP_DEF = {
     const { res, method, pathname, json, readBody, req, config } = ctx;
     const cfg = config || app.loadConfig() || {};
 
-    // Nicht-geheime Konfig-Infos
+    // Non-secret config info
     if (method === 'GET' && pathname === '/api/v1/config-info') { json(res, 200, { ok: true, info: safeInfo(cfg) }); return true; }
 
-    // Demo-Rohdaten (nur im Demo-Modus sinnvoll)
+    // Raw demo data (only meaningful in demo mode)
     if (method === 'GET' && pathname === '/api/v1/orders') {
-      if ((cfg.dataSource || 'demo') === 'live') { json(res, 200, { ok: true, source: 'live', hint: 'Im Live-Modus Daten über POST /api/v1/plan abrufen.' }); return true; }
+      if ((cfg.dataSource || 'demo') === 'live') { json(res, 200, { ok: true, source: 'live', hint: 'In live mode, fetch data via POST /api/v1/plan.' }); return true; }
       const d = demoData();
       json(res, 200, { ok: true, source: 'demo', paypal: d.paypal, shopify: d.shopify, counts: { paypal: d.paypal.length, shopify: d.shopify.length } });
       return true;
     }
 
-    // Verbindungstest mit GESPEICHERTEN Keys (Token-gated)
+    // Connection test with STORED keys (token-gated)
     if (method === 'POST' && pathname === '/api/v1/test-connection') {
       const out = {};
       out.paypal = await paypal.ping(cfg.paypalEnv, cfg.paypalClientId, cfg.paypalSecret);
@@ -135,7 +135,7 @@ const APP_DEF = {
       return true;
     }
 
-    // PLAN (Dry-Run) — beschafft Daten, baut Plan, speichert ihn (ohne Secrets)
+    // PLAN (dry run) — gathers data, builds the plan, stores it (without secrets)
     if (method === 'POST' && pathname === '/api/v1/plan') {
       try {
         const data = await gather(cfg);
@@ -146,10 +146,10 @@ const APP_DEF = {
       return true;
     }
 
-    // PUSH (PRODUKTIV) — nur mit confirm:true. Optional items:[shopifyOrderId,...] als Teilmenge.
+    // PUSH (LIVE) — only with confirm:true. Optional items:[shopifyOrderId,...] as a subset.
     if (method === 'POST' && pathname === '/api/v1/push') {
       const body = await readBody(req) || {};
-      if (body.confirm !== true) { json(res, 400, { ok: false, message: 'Bestätigung fehlt. Sende confirm:true nach Prüfung des Plans.' }); return true; }
+      if (body.confirm !== true) { json(res, 400, { ok: false, message: 'Confirmation missing. Send confirm:true after reviewing the plan.' }); return true; }
       try {
         const data = await gather(cfg);
         const plan = planFrom(data, cfg);
@@ -158,15 +158,15 @@ const APP_DEF = {
           const set = new Set(body.items.map(String));
           items = items.filter(it => set.has(String(it.shopifyOrderId)));
         }
-        if (!items.length) { json(res, 200, { ok: true, pushed: 0, failed: 0, results: [], note: 'Nichts zu übertragen.' }); return true; }
+        if (!items.length) { json(res, 200, { ok: true, pushed: 0, failed: 0, results: [], note: 'Nothing to transfer.' }); return true; }
 
         let record;
         if (data.source === 'demo') {
-          // Demo: KEIN Netzwerk. Übertragung wird simuliert.
+          // Demo: NO network. The transfer is simulated.
           record = { at: app.nowIso(), source: 'demo', pushed: items.length, failed: 0,
-            results: items.map(it => ({ ref: it.ref, paypalTransactionId: it.paypalTransactionId, trackingNumber: it.trackingNumber, carrier: it.carrier, status: 'SIMULIERT (Demo)' })) };
+            results: items.map(it => ({ ref: it.ref, paypalTransactionId: it.paypalTransactionId, trackingNumber: it.trackingNumber, carrier: it.carrier, status: 'SIMULATED (demo)' })) };
         } else {
-          // Live: echter PayPal-Push.
+          // Live: real PayPal push.
           const token = await paypal.getToken(cfg.paypalEnv, cfg.paypalClientId, cfg.paypalSecret);
           const batch = toPaypalBatch(items);
           const r = await paypal.addTracking(cfg.paypalEnv, token, batch);

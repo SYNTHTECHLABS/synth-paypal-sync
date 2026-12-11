@@ -5,11 +5,11 @@ version: 0.2.0
 category: commerce
 runtime: termux
 standalone: true
-risk: sensibel
+risk: sensitive
 summary: >
-  Tracking-Sync Shopify → PayPal: liest Tracking-Nummern aus erfüllten Shopify-Bestellungen
-  und schreibt sie an die passende PayPal-Transaktion (PayPal "Add Tracking"). Demo-Modus
-  ohne Netzwerk; Live-Modus mit eigenen Keys. Immer Dry-Run vor dem bestätigten Push.
+  Tracking sync Shopify → PayPal: reads tracking numbers from fulfilled Shopify orders
+  and writes them to the matching PayPal transaction (PayPal "Add Tracking"). Demo mode
+  without network; live mode with your own keys. Always a dry run before the confirmed push.
 web:
   bind: 127.0.0.1
   default_port: 4918
@@ -21,11 +21,11 @@ dependencies:
 permissions:
   android_storage: false
   root: false
-  network_outbound: true   # NUR im Live-Modus: api-m.paypal.com / *.myshopify.com. Demo-Modus = kein Netzwerk.
+  network_outbound: true   # ONLY in live mode: api-m.paypal.com / *.myshopify.com. Demo mode = no network.
 data:
   source: demo-or-live
-  synthetic: true           # Demo-Daten sind synthetisch
-  stores_secrets: local     # Live-Keys liegen lokal in config.json (0600), NIE im Repo
+  synthetic: true           # demo data is synthetic
+  stores_secrets: local     # live keys stay local in config.json (0600), NEVER in the repo
 release:
   status: beta
   visibility: private

@@ -1,10 +1,10 @@
 'use strict';
 /*
- * paypal.js — minimaler PayPal-REST-Client (abhängigkeitsfrei).
- * Nur was der Tracking-Sync braucht: OAuth-Token, Transaktionssuche, Tracking hinzufügen.
- * Zugangsdaten kommen NUR aus der lokalen config.json (Setup-Assistent). Nichts wird im Repo gespeichert.
+ * paypal.js — minimal PayPal REST client (dependency-free).
+ * Only what the tracking sync needs: OAuth token, transaction search, add tracking.
+ * Credentials come ONLY from the local config.json (setup wizard). Nothing is stored in the repo.
  *
- * SCHREIBEN (addTracking) ist eine PRODUKTIVE Aktion → der Server ruft es nur nach Bestätigung auf.
+ * WRITING (addTracking) is a LIVE action → the server only calls it after confirmation.
  */
 const { request } = require('./httpc');
 
@@ -16,7 +16,7 @@ function base(env) {
 
 // OAuth2 Client-Credentials -> access_token
 async function getToken(env, clientId, secret) {
-  if (!clientId || !secret) throw new Error('PayPal-Zugangsdaten fehlen');
+  if (!clientId || !secret) throw new Error('PayPal credentials missing');
   const basic = Buffer.from(clientId + ':' + secret).toString('base64');
   const r = await request({
     method: 'POST',
@@ -26,16 +26,16 @@ async function getToken(env, clientId, secret) {
   });
   if (r.status === 200 && r.json && r.json.access_token) return r.json.access_token;
   const msg = (r.json && (r.json.error_description || r.json.error)) || ('HTTP ' + r.status);
-  throw new Error('PayPal-Login fehlgeschlagen: ' + msg);
+  throw new Error('PayPal login failed: ' + msg);
 }
 
-// Verbindungstest (nur Token holen; verrät keine Daten)
+// Connection test (only fetches a token; reveals no data)
 async function ping(env, clientId, secret) {
-  try { await getToken(env, clientId, secret); return { ok: true, message: 'PayPal-Verbindung ok (' + (String(env).toLowerCase() === 'live' ? 'Live' : 'Sandbox') + ').' }; }
+  try { await getToken(env, clientId, secret); return { ok: true, message: 'PayPal connection ok (' + (String(env).toLowerCase() === 'live' ? 'Live' : 'Sandbox') + ').' }; }
   catch (e) { return { ok: false, message: e.message }; }
 }
 
-// Transaktionssuche (Reporting-API). Datumsbereich max. 31 Tage; Daten erst nach einigen Stunden verfügbar.
+// Transaction search (reporting API). Date range max. 31 days; data only available after a few hours.
 // -> [{ transactionId, ref, amount, currency, date }]
 async function searchTransactions(env, accessToken, startISO, endISO) {
   const qs = new URLSearchParams({
@@ -49,7 +49,7 @@ async function searchTransactions(env, accessToken, startISO, endISO) {
   });
   if (r.status !== 200 || !r.json) {
     const msg = (r.json && (r.json.message || r.json.name)) || ('HTTP ' + r.status);
-    throw new Error('PayPal-Transaktionssuche fehlgeschlagen: ' + msg);
+    throw new Error('PayPal transaction search failed: ' + msg);
   }
   const out = [];
   for (const d of (r.json.transaction_details || [])) {
@@ -66,8 +66,8 @@ async function searchTransactions(env, accessToken, startISO, endISO) {
   return out;
 }
 
-// Tracking hinzufügen (trackers-batch). batchPayload = { trackers: [...] }.
-// -> { ok, status, result }  (result enthält PayPal-Antwort; bei Teil-Fehlern pro Tracker lesbar)
+// Add tracking (trackers-batch). batchPayload = { trackers: [...] }.
+// -> { ok, status, result }  (result contains the PayPal response; readable per tracker on partial failures)
 async function addTracking(env, accessToken, batchPayload) {
   const r = await request({
     method: 'POST',

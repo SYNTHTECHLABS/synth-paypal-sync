@@ -1,33 +1,33 @@
 # Changelog — SYNTH.PAYPAL SYNC
 
 ## [0.2.0] — 2026-12-11 — BETA
-Aus dem reinen Demo-Abgleich wird ein **Tracking-Sync Shopify → PayPal** mit Einrichtungsassistent.
+The pure demo reconciliation becomes a **tracking sync Shopify → PayPal** with a setup wizard.
 
-### Neu
-- **Einrichtungsassistent** (web/setup.html): Modus (Demo/Live) → PayPal → Shopify → Optionen,
-  mit „Verbindung testen" (neuer Setup-Hook `onSetupTest`, Origin-geprüft, speichert nichts).
-- **Zwei Datenquellen:** Demo (synthetisch, kein Netzwerk) und Live (eigene Keys, nur lokal in config.json 0600).
-- **PayPal-/Shopify-Clients** (`src/paypal.js`, `src/shopify.js`, `src/httpc.js`) — abhängigkeitsfrei:
-  OAuth, Transaktionssuche, Shopify-Bestellabruf mit Tracking, `trackers-batch` (Add Tracking).
-- **Plan/Push-Trennung** (`src/tracksync.js`): Dry-Run-Plan (toPush/skipped mit Gründen), Push nur mit `confirm:true`, Einzelauswahl.
-- Neue Endpunkte: `POST /api/v1/plan`, `POST /api/v1/push`, `POST /api/v1/test-connection`, `GET /api/v1/config-info`.
-- Doku `docs/API-KEYS.md` (PayPal-REST-App + Shopify-Custom-App beschaffen). Port auf 4918; Apache-2.0.
+### New
+- **Setup wizard** (web/setup.html): Mode (Demo/Live) → PayPal → Shopify → Options,
+  with "Test connection" (new setup hook `onSetupTest`, origin-checked, stores nothing).
+- **Two data sources:** Demo (synthetic, no network) and Live (your own keys, local only in config.json 0600).
+- **PayPal/Shopify clients** (`src/paypal.js`, `src/shopify.js`, `src/httpc.js`) — dependency-free:
+  OAuth, transaction search, Shopify order fetch with tracking, `trackers-batch` (Add Tracking).
+- **Plan/push separation** (`src/tracksync.js`): dry-run plan (toPush/skipped with reasons), push only with `confirm:true`, individual selection.
+- New endpoints: `POST /api/v1/plan`, `POST /api/v1/push`, `POST /api/v1/test-connection`, `GET /api/v1/config-info`.
+- Docs `docs/API-KEYS.md` (obtaining a PayPal REST app + Shopify custom app). Port set to 4918; Apache-2.0.
 
-### Sicherheit
-- Secrets nur lokal (config.json, `.gitignore`); Push ist bestätigungspflichtig; Demo-Modus macht keinen Netzwerkzugriff (per Smoke-Test geprüft).
+### Security
+- Secrets local only (config.json, `.gitignore`); push requires confirmation; demo mode makes no network access (verified by the smoke test).
 
-## [0.1.0] — 2026-12-09 — BETA (Test offen)
-Erster Blueprint-Build auf `synth-kit.js`. Abgeleitet als **sauberer Referenz-Nachbau** aus einem
-produktiven PayPal/Shopify-Abgleich — ausschließlich die API-/Abgleich-*Struktur* wurde studiert,
-**keine** echten Daten/Keys übernommen.
+## [0.1.0] — 2026-12-09 — BETA (test open)
+First blueprint build on `synth-kit.js`. Derived as a **clean reference reimplementation** from a
+live PayPal/Shopify reconciliation — only the API/matching *structure* was studied,
+**no** real data/keys were carried over.
 
-### Neu
-- Reine Abgleich-Logik `src/reconcile.js` (Referenz-Normalisierung + Betragstoleranz 0,02 EUR).
-- Gebündelte synthetische Demo-Daten (7 PayPal-Txns, 6 Shopify-Bestellungen) mit Treffern,
-  offenen Posten und einer Betrags-Abweichung.
-- Endpunkte: `GET /api/v1/orders`, `POST /api/v1/sync` (Token, Dry-Run), `GET /api/v1/report`.
-- Dashboard (Demo-Listen, „Abgleich starten", Report mit matched/unmatched/discrepancy), Setup-Wizard, CLI, Installer.
-- Smoke-Test (Token-Gate, matched>0 + offener Posten, Report-Endpoint), tool-frei/kein Netz.
+### New
+- Pure matching logic `src/reconcile.js` (reference normalization + amount tolerance 0.02 EUR).
+- Bundled synthetic demo data (7 PayPal txns, 6 Shopify orders) with hits,
+  open items and one amount discrepancy.
+- Endpoints: `GET /api/v1/orders`, `POST /api/v1/sync` (token, dry run), `GET /api/v1/report`.
+- Dashboard (demo lists, "Start reconciliation", report with matched/unmatched/discrepancy), setup wizard, CLI, installer.
+- Smoke test (token gate, matched>0 + open item, report endpoint), tool-free/no network.
 
-### Offen
-Reale PayPal-/Shopify-Exportformate (CSV/API), Mehrwährung/Teilzahlungen/Gebühren, Gerätetest, Screenshots, Lizenz/Sichtbarkeit.
+### Open
+Real PayPal/Shopify export formats (CSV/API), multi-currency/partial payments/fees, device test, screenshots, license/visibility.

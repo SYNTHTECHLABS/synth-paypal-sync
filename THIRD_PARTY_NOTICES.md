@@ -1,11 +1,11 @@
 # Third-Party Notices — SYNTH.PAYPAL SYNC
 
-Keine gebündelten Laufzeit-Abhängigkeiten (kein `node_modules`).
+No bundled runtime dependencies (no `node_modules`).
 
-Node.js-Standardmodule (MIT): `http`, `fs`, `path`, `os`, `crypto`.
+Node.js standard modules (MIT): `http`, `fs`, `path`, `os`, `crypto`.
 
-Keine externen Programme, keine Netzwerk-Clients, keine PayPal-/Shopify-SDKs eingebunden.
-Ein etwaiger realer Live-Abgleich (out of scope) würde die offiziellen PayPal-/Shopify-APIs mit
-zur Laufzeit bereitgestellten, nicht gespeicherten Zugangsdaten nutzen — in diesem Blueprint nicht enthalten.
+No external programs, no network clients, no PayPal/Shopify SDKs included.
+Any real live reconciliation (out of scope) would use the official PayPal/Shopify APIs with
+credentials provided at runtime and not stored — not included in this blueprint.
 
-Demo-Daten unter `demo/` sind vollständig synthetisch und frei verwendbar.
+Demo data under `demo/` is entirely synthetic and free to use.

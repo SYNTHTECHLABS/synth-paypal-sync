@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# SYNTH.PAYPAL SYNC — Smoke/MVP-Test (tool-frei, KEIN Netz; Demo-Modus).
-# Beweist: Setup(Demo); Token-Gate (401); Dry-Run-Plan (toPush>0, skipped-Gründe);
-# confirm-Gate (400 ohne confirm); Push im Demo-Modus = simuliert (pushed>0), kein Netzwerk.
+# SYNTH.PAYPAL SYNC — smoke/MVP test (tool-free, NO network; demo mode).
+# Proves: setup(demo); token gate (401); dry-run plan (toPush>0, skipped reasons);
+# confirm gate (400 without confirm); push in demo mode = simulated (pushed>0), no network.
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SERVER="$HERE/src/server.js"
@@ -15,57 +15,57 @@ jget(){ node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{let
 
 echo "== SYNTH.PAYPAL SYNC Smoke =="; echo "tmp: $TMP"
 
-# Start (Setup-Modus)
+# Start (setup mode)
 SYNTH_PAYPAL_SYNC_PORT=$PORT setsid nohup node "$SERVER" >"$TMP/s1.log" 2>&1 < /dev/null & SRV=$!
 wait_port "$PORT" || { fail "Start"; cat "$TMP/s1.log"; kill $SRV 2>/dev/null; exit 1; }
 
 H=$(curl -s "http://127.0.0.1:$PORT/api/v1/health")
-echo "$H" | grep -q '"setup":true' && pass "Setup-Modus aktiv" || fail "Setup-Modus"
+echo "$H" | grep -q '"setup":true' && pass "setup mode active" || fail "setup mode"
 
-# Setup (Demo) → Token
+# Setup (demo) → token
 R=$(curl -s -X POST "http://127.0.0.1:$PORT/api/v1/setup" -H 'Content-Type: application/json' -d "{\"dataSource\":\"demo\",\"port\":$PORT}")
 TOKEN=$(echo "$R" | jget token)
-[ -n "$TOKEN" ] && pass "Setup-Token erhalten (Demo)" || fail "kein Token"
+[ -n "$TOKEN" ] && pass "setup token received (demo)" || fail "no token"
 kill $SRV 2>/dev/null; node -e "setTimeout(function(){},500)" 2>/dev/null
 
-# Neustart (aktiver Modus)
+# Restart (active mode)
 SYNTH_PAYPAL_SYNC_PORT=$PORT setsid nohup node "$SERVER" >"$TMP/s2.log" 2>&1 < /dev/null & SRV=$!
-wait_port "$PORT" || { fail "Neustart"; cat "$TMP/s2.log"; kill $SRV 2>/dev/null; exit 1; }
+wait_port "$PORT" || { fail "Restart"; cat "$TMP/s2.log"; kill $SRV 2>/dev/null; exit 1; }
 
 H2=$(curl -s "http://127.0.0.1:$PORT/api/v1/health")
-echo "$H2" | grep -q '"setup":false' && pass "Normalbetrieb aktiv" || fail "Normalbetrieb"
+echo "$H2" | grep -q '"setup":false' && pass "normal operation active" || fail "normal operation"
 
-# config-info → Demo-Modus, keine Keys
+# config-info → demo mode, no keys
 INFO=$(curl -s "http://127.0.0.1:$PORT/api/v1/config-info")
-[ "$(echo "$INFO" | jget info.dataSource)" = "demo" ] && pass "config-info: Demo" || fail "config-info"
-[ "$(echo "$INFO" | jget info.hasPaypalKeys)" = "false" ] && pass "keine PayPal-Keys gespeichert (Demo)" || fail "unerwartete Keys"
+[ "$(echo "$INFO" | jget info.dataSource)" = "demo" ] && pass "config-info: demo" || fail "config-info"
+[ "$(echo "$INFO" | jget info.hasPaypalKeys)" = "false" ] && pass "no PayPal keys stored (demo)" || fail "unexpected keys"
 
-# Plan OHNE Token → 401
+# Plan WITHOUT token → 401
 C=$(curl -s -o /dev/null -w '%{http_code}' -X POST "http://127.0.0.1:$PORT/api/v1/plan")
-[ "$C" = "401" ] && pass "Plan ohne Token → 401" || fail "Token-Gate ($C)"
+[ "$C" = "401" ] && pass "plan without token → 401" || fail "token gate ($C)"
 
-# Plan MIT Token → Dry-Run
+# Plan WITH token → dry run
 P=$(curl -s -X POST "http://127.0.0.1:$PORT/api/v1/plan" -H "X-Synth-Token: $TOKEN")
 TOPUSH=$(echo "$P" | jget plan.summary.toPush)
 SKIP=$(echo "$P" | jget plan.summary.skipped)
 DRY=$(echo "$P" | jget dryRun)
-[ "$DRY" = "true" ] && pass "Plan ist Dry-Run" || fail "Dry-Run-Flag fehlt"
-[ "${TOPUSH:-0}" -gt 0 ] 2>/dev/null && pass "Plan: toPush=$TOPUSH (>0)" || fail "toPush nicht >0"
-[ "${SKIP:-0}" -gt 0 ] 2>/dev/null && pass "Plan: skipped=$SKIP (Gründe erkannt)" || fail "keine übersprungenen"
+[ "$DRY" = "true" ] && pass "plan is a dry run" || fail "dry-run flag missing"
+[ "${TOPUSH:-0}" -gt 0 ] 2>/dev/null && pass "plan: toPush=$TOPUSH (>0)" || fail "toPush not >0"
+[ "${SKIP:-0}" -gt 0 ] 2>/dev/null && pass "plan: skipped=$SKIP (reasons detected)" || fail "no skipped items"
 
-# Push OHNE confirm → 400
+# Push WITHOUT confirm → 400
 C2=$(curl -s -o /dev/null -w '%{http_code}' -X POST "http://127.0.0.1:$PORT/api/v1/push" -H "X-Synth-Token: $TOKEN" -H 'Content-Type: application/json' -d '{}')
-[ "$C2" = "400" ] && pass "Push ohne confirm → 400" || fail "confirm-Gate ($C2)"
+[ "$C2" = "400" ] && pass "push without confirm → 400" || fail "confirm gate ($C2)"
 
-# Push MIT confirm (Demo = simuliert)
+# Push WITH confirm (demo = simulated)
 PU=$(curl -s -X POST "http://127.0.0.1:$PORT/api/v1/push" -H "X-Synth-Token: $TOKEN" -H 'Content-Type: application/json' -d '{"confirm":true}')
 PUSHED=$(echo "$PU" | jget pushed)
 SRC=$(echo "$PU" | jget source)
-[ "${PUSHED:-0}" -gt 0 ] 2>/dev/null && [ "$SRC" = "demo" ] && pass "Demo-Push simuliert: pushed=$PUSHED (kein Netzwerk)" || fail "Push fehlgeschlagen (pushed=$PUSHED src=$SRC)"
+[ "${PUSHED:-0}" -gt 0 ] 2>/dev/null && [ "$SRC" = "demo" ] && pass "demo push simulated: pushed=$PUSHED (no network)" || fail "push failed (pushed=$PUSHED src=$SRC)"
 
-# Gegencheck: im Demo-Log keine echten API-Hosts
-grep -qiE "api-m\.paypal\.com|myshopify\.com" "$TMP/s2.log" && fail "unerwarteter Netzwerk-Host im Log" || pass "kein Netzwerkzugriff im Demo-Modus"
+# Cross-check: no real API hosts in the demo log
+grep -qiE "api-m\.paypal\.com|myshopify\.com" "$TMP/s2.log" && fail "unexpected network host in log" || pass "no network access in demo mode"
 
 kill $SRV 2>/dev/null; rm -rf "$TMP"
 echo "========================"
-[ "$FAIL" = 0 ] && { echo "ALLE TESTS BESTANDEN"; exit 0; } || { echo "FEHLGESCHLAGEN"; exit 1; }
+[ "$FAIL" = 0 ] && { echo "ALL TESTS PASSED"; exit 0; } || { echo "FAILED"; exit 1; }

@@ -1,60 +1,60 @@
 # SYNTH.PAYPAL SYNC
 
-**Tracking-Sync Shopify → PayPal.** Liest Tracking-Nummern aus erfüllten Shopify-Bestellungen
-und schreibt sie an die passende PayPal-Transaktion (PayPal „Add Tracking"). Das verbessert
-Verkäuferschutz und Fallbearbeitung bei PayPal.
+**Tracking sync Shopify → PayPal.** Reads tracking numbers from fulfilled Shopify orders
+and writes them to the matching PayPal transaction (PayPal "Add Tracking"). This improves
+seller protection and case handling at PayPal.
 
-> Teil von **SYNTH.UNIVERSE** · Status: **BETA** (Demo-Pfad getestet, Smoke-Test grün).
-> Läuft eigenständig **oder** als Tool im [SYNTH.CONTROL](https://github.com/SYNTHTECHLABS/synth-control) Launcher (Port **4918**).
+> Part of **SYNTH.UNIVERSE** · Status: **BETA** (demo path tested, smoke test green).
+> Runs standalone **or** as a tool inside the [SYNTH.CONTROL](https://github.com/SYNTHTECHLABS/synth-control) launcher (port **4918**).
 
-## Zwei Modi
+## Two modes
 
-- **Demo** (Standard): synthetische Beispieldaten, **kein Netzwerk**, kein echter Push — zum Ausprobieren.
-- **Live**: deine eigenen PayPal- & Shopify-Zugänge. Alle Zugangsdaten bleiben **lokal** (`config.json`, 0600), nie im Repo.
+- **Demo** (default): synthetic sample data, **no network**, no real push — for trying it out.
+- **Live**: your own PayPal & Shopify credentials. All credentials stay **local** (`config.json`, 0600), never in the repo.
 
-## So läuft es sicher ab
+## How it runs safely
 
-1. **Einrichtungsassistent** führt durch Modus → PayPal → Shopify → Optionen (mit „Verbindung testen").
-2. **Plan erstellen (Dry-Run):** zeigt genau, welche Tracking-Nummer an welche PayPal-Transaktion ginge — und was übersprungen wird (kein Tracking / keine PayPal-Transaktion / schon hinterlegt).
-3. **Bestätigen & übertragen:** Der echte Push an PayPal passiert **nur** nach ausdrücklicher Bestätigung (`confirm`), und du kannst einzelne Positionen abwählen.
+1. **Setup wizard** walks you through Mode → PayPal → Shopify → Options (with "Test connection").
+2. **Create plan (dry run):** shows exactly which tracking number would go to which PayPal transaction — and what gets skipped (no tracking / no PayPal transaction / already tracked).
+3. **Confirm & transfer:** the real push to PayPal happens **only** after an explicit confirmation (`confirm`), and you can deselect individual items.
 
 ## Installation
 
-### Variante A — über das Control Center (empfohlen)
-Dashboard → **Universe** → *SYNTH.PAYPAL SYNC* → **Installieren** → **Starten** → **Öffnen**. Port **4918** (49xx-Serie).
+### Option A — via the Control Center (recommended)
+Dashboard → **Universe** → *SYNTH.PAYPAL SYNC* → **Install** → **Start** → **Open**. Port **4918** (49xx series).
 
-### Variante B — eigenständig in Termux
+### Option B — standalone in Termux
 ```bash
 pkg update && pkg install -y nodejs git
 git clone https://github.com/SYNTHTECHLABS/synth-paypal-sync.git
 cd synth-paypal-sync
 bash install.sh
 synth-paypal-sync start
-# Browser: http://127.0.0.1:4918/  → Einrichtungsassistent
+# Browser: http://127.0.0.1:4918/  → setup wizard
 ```
 
-## Zugangsdaten (nur Live-Modus)
-Du brauchst eine **PayPal-REST-App** (Client-ID + Secret) und einen **Shopify-Admin-API-Token**.
-Schritt-für-Schritt: **[docs/API-KEYS.md](docs/API-KEYS.md)**. Kurz:
-- PayPal: developer.paypal.com → App anlegen (Sandbox zum Testen), Transaction Search aktivieren.
-- Shopify: Admin → Apps entwickeln → Custom App, Scopes `read_orders`, `read_fulfillments`.
+## Credentials (live mode only)
+You need a **PayPal REST app** (client ID + secret) and a **Shopify Admin API token**.
+Step by step: **[docs/API-KEYS.md](docs/API-KEYS.md)**. In short:
+- PayPal: developer.paypal.com → create app (sandbox for testing), enable Transaction Search.
+- Shopify: Admin → develop apps → custom app, scopes `read_orders`, `read_fulfillments`.
 
 ## API
-| Endpoint | Auth | Zweck |
+| Endpoint | Auth | Purpose |
 |---|---|---|
-| `GET /api/v1/health` | offen | Status/Version |
-| `GET /api/v1/status` | offen | Modus-Infos (ohne Secrets) + letzte Zusammenfassung |
-| `GET /api/v1/config-info` | offen | nicht-geheime Einstellungen (Modus, Env, Carrier …) |
-| `POST /api/v1/setup-test` | Setup-Modus, Origin | Verbindung testen (speichert nichts) |
-| `POST /api/v1/test-connection` | **Token** | Verbindung mit gespeicherten Keys testen |
-| `POST /api/v1/plan` | **Token** | Dry-Run-Plan (demo oder live) |
-| `POST /api/v1/push` | **Token + `confirm:true`** | **produktiv:** Tracking an PayPal übertragen |
+| `GET /api/v1/health` | open | Status/version |
+| `GET /api/v1/status` | open | Mode info (no secrets) + last summary |
+| `GET /api/v1/config-info` | open | non-secret settings (mode, env, carrier …) |
+| `POST /api/v1/setup-test` | Setup mode, Origin | Test connection (stores nothing) |
+| `POST /api/v1/test-connection` | **Token** | Test connection with stored keys |
+| `POST /api/v1/plan` | **Token** | Dry-run plan (demo or live) |
+| `POST /api/v1/push` | **Token + `confirm:true`** | **live:** transfer tracking to PayPal |
 
-## Sicherheit / Grenzen
-- Bindet nur `127.0.0.1`; verändernde Aktionen brauchen Token + Origin-Check.
-- Secrets nur lokal (`~/.config/synth/paypal-sync/config.json`, 0600, `.gitignore`).
-- Zuordnung PayPal↔Shopify über Referenz (PayPal `invoice_id` = Shopify-Bestellnummer). Vor dem Live-Push **immer** den Dry-Run prüfen.
-- PayPal-Transaktionssuche: Daten erst Stunden nach Zahlung, max. 31 Tage pro Abruf.
+## Security / limitations
+- Binds to `127.0.0.1` only; mutating actions require token + origin check.
+- Secrets stay local (`~/.config/synth/paypal-sync/config.json`, 0600, `.gitignore`).
+- Matching PayPal↔Shopify via reference (PayPal `invoice_id` = Shopify order number). **Always** review the dry run before the live push.
+- PayPal transaction search: data only hours after payment, max. 31 days per query.
 
-## Lizenz
-[Apache-2.0](LICENSE) · siehe [NOTICE](NOTICE).
+## License
+[Apache-2.0](LICENSE) · see [NOTICE](NOTICE).

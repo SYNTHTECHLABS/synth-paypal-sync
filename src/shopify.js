@@ -1,8 +1,8 @@
 'use strict';
 /*
- * shopify.js — minimaler Shopify-Admin-Client (abhängigkeitsfrei).
- * Holt erfüllte Bestellungen samt Tracking-Nummern. Nur Lesezugriff.
- * Zugangsdaten (Shop-Domain + Admin-API-Token) kommen NUR aus der lokalen config.json.
+ * shopify.js — minimal Shopify Admin client (dependency-free).
+ * Fetches fulfilled orders including tracking numbers. Read-only.
+ * Credentials (shop domain + Admin API token) come ONLY from the local config.json.
  */
 const { request } = require('./httpc');
 
@@ -12,10 +12,10 @@ function normShop(shop) {
   return s;
 }
 
-// Verbindungstest (GET shop.json; liest nur den Shop-Namen)
+// Connection test (GET shop.json; only reads the shop name)
 async function ping(shop, token, apiVersion) {
   const host = normShop(shop);
-  if (!host || !token) return { ok: false, message: 'Shop-Domain oder Token fehlt' };
+  if (!host || !token) return { ok: false, message: 'Shop domain or token missing' };
   const ver = apiVersion || '2024-10';
   try {
     const r = await request({
@@ -23,13 +23,13 @@ async function ping(shop, token, apiVersion) {
       url: 'https://' + host + '/admin/api/' + ver + '/shop.json',
       headers: { 'x-shopify-access-token': token, 'accept': 'application/json' }
     });
-    if (r.status === 200 && r.json && r.json.shop) return { ok: true, message: 'Shopify-Verbindung ok: ' + (r.json.shop.name || host) };
-    if (r.status === 401 || r.status === 403) return { ok: false, message: 'Shopify lehnt Token ab (401/403). Scopes/Token prüfen.' };
-    return { ok: false, message: 'Shopify-Antwort HTTP ' + r.status };
+    if (r.status === 200 && r.json && r.json.shop) return { ok: true, message: 'Shopify connection ok: ' + (r.json.shop.name || host) };
+    if (r.status === 401 || r.status === 403) return { ok: false, message: 'Shopify rejects the token (401/403). Check scopes/token.' };
+    return { ok: false, message: 'Shopify response HTTP ' + r.status };
   } catch (e) { return { ok: false, message: e.message }; }
 }
 
-// Erfüllte Bestellungen mit Tracking holen -> [{ orderId, ref, amount, currency, date, trackingNumber, carrier, fulfillmentStatus }]
+// Fetch fulfilled orders with tracking -> [{ orderId, ref, amount, currency, date, trackingNumber, carrier, fulfillmentStatus }]
 async function fetchFulfilledOrders(shop, token, apiVersion, opts) {
   const host = normShop(shop);
   const ver = apiVersion || '2024-10';
@@ -45,11 +45,11 @@ async function fetchFulfilledOrders(shop, token, apiVersion, opts) {
   });
   if (r.status !== 200 || !r.json) {
     const msg = (r.json && r.json.errors) ? JSON.stringify(r.json.errors) : ('HTTP ' + r.status);
-    throw new Error('Shopify-Bestellabruf fehlgeschlagen: ' + msg);
+    throw new Error('Shopify order fetch failed: ' + msg);
   }
   const out = [];
   for (const o of (r.json.orders || [])) {
-    // Neueste Sendung mit Tracking nehmen
+    // Take the most recent shipment with tracking
     let trackingNumber = '', carrier = '';
     for (const f of (o.fulfillments || [])) {
       if (f.tracking_number) { trackingNumber = f.tracking_number; carrier = f.tracking_company || ''; }
