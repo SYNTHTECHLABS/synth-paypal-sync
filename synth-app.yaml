@@ -1,0 +1,32 @@
+schema: 1
+id: paypal-sync
+name: SYNTH.PAYPAL SYNC
+version: 0.2.0
+category: commerce
+runtime: termux
+standalone: true
+risk: sensibel
+summary: >
+  Tracking-Sync Shopify → PayPal: liest Tracking-Nummern aus erfüllten Shopify-Bestellungen
+  und schreibt sie an die passende PayPal-Transaktion (PayPal "Add Tracking"). Demo-Modus
+  ohne Netzwerk; Live-Modus mit eigenen Keys. Immer Dry-Run vor dem bestätigten Push.
+web:
+  bind: 127.0.0.1
+  default_port: 4918
+  health_path: /api/v1/health
+dependencies:
+  node: ">=18"
+  npm_packages: []
+  external: []
+permissions:
+  android_storage: false
+  root: false
+  network_outbound: true   # NUR im Live-Modus: api-m.paypal.com / *.myshopify.com. Demo-Modus = kein Netzwerk.
+data:
+  source: demo-or-live
+  synthetic: true           # Demo-Daten sind synthetisch
+  stores_secrets: local     # Live-Keys liegen lokal in config.json (0600), NIE im Repo
+release:
+  status: beta
+  visibility: private
+  license: Apache-2.0

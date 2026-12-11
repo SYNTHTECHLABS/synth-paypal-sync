@@ -1,0 +1,8 @@
+[
+  { "orderId": "SHOP-5001", "ref": "#BF1001", "amount": 49.90, "currency": "EUR", "date": "2026-11-02", "customer": "Erika Mustermann", "email": "demo-kunde1@example.com", "fulfillmentStatus": "shipped", "trackingNumber": "DEMO-DHL-1001", "carrier": "DHL" },
+  { "orderId": "SHOP-5002", "ref": "#BF1002", "amount": 19.95, "currency": "EUR", "date": "2026-11-03", "customer": "Max Mustermann", "email": "demo-kunde2@example.com", "fulfillmentStatus": "shipped", "trackingNumber": "DEMO-DP-1002", "carrier": "DEUTSCHE_POST" },
+  { "orderId": "SHOP-5003", "ref": "#BF1003", "amount": 129.00, "currency": "EUR", "date": "2026-11-05", "customer": "Lieschen Beispiel", "email": "demo-kunde3@example.com", "fulfillmentStatus": "unfulfilled", "trackingNumber": "", "carrier": "" },
+  { "orderId": "SHOP-5004", "ref": "#BF1004", "amount": 59.00, "currency": "EUR", "date": "2026-11-06", "customer": "Otto Normal", "email": "demo-kunde4@example.com", "fulfillmentStatus": "shipped", "trackingNumber": "DEMO-DPD-1004", "carrier": "DPD" },
+  { "orderId": "SHOP-5005", "ref": "#BF1005", "amount": 12.50, "currency": "EUR", "date": "2026-11-07", "customer": "Anna Beispiel", "email": "demo-kunde5@example.com", "fulfillmentStatus": "shipped", "trackingNumber": "DEMO-HERMES-1005", "carrier": "HERMES" },
+  { "orderId": "SHOP-5006", "ref": "#BF1006", "amount": 89.90, "currency": "EUR", "date": "2026-11-08", "customer": "Erika Beispiel", "email": "demo-kunde6@example.com", "fulfillmentStatus": "shipped", "trackingNumber": "DEMO-DHL-1006", "carrier": "DHL", "alreadyTracked": true }
+]

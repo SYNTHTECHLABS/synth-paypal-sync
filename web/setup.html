@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SYNTH.PAYPAL SYNC · Einrichtung</title>
+<link rel="stylesheet" href="/web/base.css">
+<style>
+.step{display:none}.step.active{display:block}
+.steps{display:flex;gap:6px;margin:14px 0}
+.steps .s{flex:1;height:4px;border-radius:3px;background:var(--line,#1f3a33)}
+.steps .s.on{background:var(--green,#4fe59a)}
+label{display:block;margin:10px 0 4px;font-size:13px}
+input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line,#1f3a33);background:#0b1a16;color:var(--text,#eafff5);font-size:14px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.nav{display:flex;gap:10px;margin-top:14px}
+.hint{color:var(--muted,#8fb0a6);font-size:12px;margin-top:4px}
+.res{font-size:13px;margin-top:8px;padding:8px;border-radius:8px;display:none}
+.res.ok{display:block;background:#0e2a1c;color:#7cf0a8}.res.err{display:block;background:#2a1216;color:#ff9db0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div class="logo">S</div><div><h1>SYNTH.PAYPAL SYNC</h1><div class="sub">Einrichtungsassistent</div></div></div>
+  <div class="steps"><div class="s on" id="p0"></div><div class="s" id="p1"></div><div class="s" id="p2"></div><div class="s" id="p3"></div></div>
+
+  <!-- Schritt 0: Modus -->
+  <div class="step active" id="step0">
+    <div class="card">
+      <h3 style="margin:0 0 8px">Wie möchtest du starten?</h3>
+      <label><input type="radio" name="mode" value="demo" checked style="width:auto"> <b>Demo</b> — mit Beispieldaten ausprobieren (kein Konto, kein Internet)</label>
+      <label><input type="radio" name="mode" value="live" style="width:auto"> <b>Live</b> — eigene PayPal- &amp; Shopify-Zugänge verbinden</label>
+      <div class="hint">Du kannst später im Dashboard wechseln. Im Live-Modus bleiben alle Zugangsdaten nur lokal auf diesem Gerät (0600), nie im Internet oder in einem Repo.</div>
+    </div>
+    <div class="nav"><button class="btn primary" id="n0" style="flex:1">Weiter</button></div>
+  </div>
+
+  <!-- Schritt 1: PayPal -->
+  <div class="step" id="step1">
+    <div class="card">
+      <h3 style="margin:0 0 8px">PayPal verbinden</h3>
+      <label>Umgebung</label>
+      <select id="paypalEnv"><option value="sandbox">Sandbox (Test)</option><option value="live">Live (echt)</option></select>
+      <label>Client-ID</label><input id="paypalClientId" autocomplete="off" placeholder="PayPal REST App Client-ID">
+      <label>Secret</label><input id="paypalSecret" type="password" autocomplete="off" placeholder="PayPal REST App Secret">
+      <div class="hint">REST-App unter developer.paypal.com anlegen. Anleitung: siehe docs/API-KEYS.md.</div>
+      <button class="btn ghost" id="testPaypal" style="margin-top:10px">Verbindung testen</button>
+      <div class="res" id="resPaypal"></div>
+    </div>
+    <div class="nav"><button class="btn ghost" data-back="0" style="flex:1">Zurück</button><button class="btn primary" id="n1" style="flex:2">Weiter</button></div>
+  </div>
+
+  <!-- Schritt 2: Shopify -->
+  <div class="step" id="step2">
+    <div class="card">
+      <h3 style="margin:0 0 8px">Shopify verbinden</h3>
+      <label>Shop-Domain</label><input id="shopDomain" autocomplete="off" placeholder="deinshop.myshopify.com">
+      <label>Admin-API-Zugriffstoken</label><input id="shopifyToken" type="password" autocomplete="off" placeholder="shpat_…">
+      <label>API-Version</label><input id="shopifyApiVersion" value="2024-10">
+      <div class="hint">Custom App im Shopify-Admin, Scopes <code>read_orders</code>, <code>read_fulfillments</code>. Anleitung: docs/API-KEYS.md.</div>
+      <button class="btn ghost" id="testShopify" style="margin-top:10px">Verbindung testen</button>
+      <div class="res" id="resShopify"></div>
+    </div>
+    <div class="nav"><button class="btn ghost" data-back="1" style="flex:1">Zurück</button><button class="btn primary" id="n2" style="flex:2">Weiter</button></div>
+  </div>
+
+  <!-- Schritt 3: Optionen + Abschluss -->
+  <div class="step" id="step3">
+    <div class="card">
+      <h3 style="margin:0 0 8px">Optionen</h3>
+      <label>Standard-Versanddienst (falls Shopify keinen liefert)</label>
+      <select id="defaultCarrier">
+        <option>DHL</option><option>DEUTSCHE_POST</option><option>DPD</option><option>GLS</option>
+        <option>HERMES</option><option>UPS</option><option>FEDEX</option><option selected>OTHER</option>
+      </select>
+      <div class="row">
+        <div><label>Rückblick (Tage, Live)</label><input type="number" id="lookbackDays" value="31" min="1" max="31"></div>
+        <div><label>Lokaler Port</label><input type="number" id="port" value="4918" min="1024" max="65535"></div>
+      </div>
+      <div class="hint">PayPal-Transaktionssuche erlaubt max. 31 Tage pro Abruf.</div>
+    </div>
+    <div class="nav"><button class="btn ghost" data-back="2" id="back3" style="flex:1">Zurück</button><button class="btn primary" id="finish" style="flex:2">Einrichtung abschließen</button></div>
+  </div>
+
+  <!-- Fertig -->
+  <div id="done" class="card" style="display:none">
+    <div class="sub" style="color:var(--green)">✓ Fertig</div>
+    <p>Dein Zugriffs-Token (schützt Plan &amp; Push):</p>
+    <div class="tok" id="tok"></div>
+    <div class="warn" style="margin:10px 0">Wird in diesem Browser gespeichert. Notiere es dir zusätzlich — es wird nicht erneut angezeigt.</div>
+    <button class="btn primary" id="toDash" style="width:100%">Zum Dashboard</button>
+  </div>
+</div>
+<script>
+var $=function(s){return document.getElementById(s)};
+var mode='demo', cur=0;
+function show(n){cur=n;for(var i=0;i<4;i++){$('step'+i).classList.toggle('active',i===n);$('p'+i).classList.toggle('on',i<=n);}}
+function val(id){return $(id).value.trim()}
+
+document.querySelectorAll('input[name=mode]').forEach(function(r){r.onchange=function(){mode=document.querySelector('input[name=mode]:checked').value}});
+
+$('n0').onclick=function(){ mode=document.querySelector('input[name=mode]:checked').value; show(mode==='live'?1:3); };
+$('n1').onclick=function(){ show(2); };
+$('n2').onclick=function(){ show(3); };
+document.querySelectorAll('[data-back]').forEach(function(b){ b.onclick=function(){ var t=Number(b.getAttribute('data-back')); show(mode==='demo'&&t<3?0:t); }; });
+// Im Demo-Modus führt "Zurück" aus Schritt 3 direkt zu Schritt 0
+$('back3').onclick=function(){ show(mode==='live'?2:0); };
+
+function showRes(el,r){ el.className='res '+(r&&r.ok?'ok':'err'); el.textContent=(r&&r.message)||(r&&r.ok?'OK':'Fehler'); }
+
+$('testPaypal').onclick=function(){
+  var el=$('resPaypal'); el.className='res'; el.textContent='Teste…'; el.classList.add('ok'); el.style.display='block';
+  fetch('/api/v1/setup-test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target:'paypal',paypalEnv:val('paypalEnv'),paypalClientId:val('paypalClientId'),paypalSecret:val('paypalSecret')})})
+  .then(function(r){return r.json()}).then(function(d){ showRes(el,(d.tests&&d.tests.paypal)||d); }).catch(function(){ showRes(el,{ok:false,message:'Verbindungsfehler'}); });
+};
+$('testShopify').onclick=function(){
+  var el=$('resShopify'); el.className='res ok'; el.textContent='Teste…'; el.style.display='block';
+  fetch('/api/v1/setup-test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target:'shopify',shopDomain:val('shopDomain'),shopifyToken:val('shopifyToken'),shopifyApiVersion:val('shopifyApiVersion')})})
+  .then(function(r){return r.json()}).then(function(d){ showRes(el,(d.tests&&d.tests.shopify)||d); }).catch(function(){ showRes(el,{ok:false,message:'Verbindungsfehler'}); });
+};
+
+$('finish').onclick=function(){
+  $('finish').disabled=true;
+  var body={ dataSource:mode, defaultCarrier:val('defaultCarrier'), lookbackDays:Number(val('lookbackDays')), port:Number(val('port')) };
+  if(mode==='live'){
+    body.paypalEnv=val('paypalEnv'); body.paypalClientId=val('paypalClientId'); body.paypalSecret=val('paypalSecret');
+    body.shopDomain=val('shopDomain'); body.shopifyToken=val('shopifyToken'); body.shopifyApiVersion=val('shopifyApiVersion');
+  }
+  fetch('/api/v1/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+  .then(function(r){return r.json()}).then(function(d){
+    if(!d.ok){$('finish').disabled=false;alert(d.message||'Fehler');return}
+    try{localStorage.setItem('synth_paypal-sync_token',d.token)}catch(e){}
+    for(var i=0;i<4;i++)$('step'+i).classList.remove('active');
+    $('tok').textContent=d.token; $('done').style.display='block';
+    $('toDash').onclick=function(){location.href='http://127.0.0.1:'+d.port+'/'};
+  }).catch(function(){$('finish').disabled=false;alert('Verbindungsfehler')});
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "_comment": "Vom Setup-Wizard erzeugt unter ~/.config/synth/paypal-sync/config.json (0600). Niemals echtes Token committen.",
+  "schema": "synth-paypal-sync-config/1",
+  "port": 4918,
+  "bind": "127.0.0.1",
+  "token": "<wird-beim-setup-erzeugt>"
+}

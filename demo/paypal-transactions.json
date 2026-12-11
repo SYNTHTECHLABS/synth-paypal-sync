@@ -1,0 +1,9 @@
+[
+  { "transactionId": "PPDEMO0000000001", "ref": "#BF1001", "amount": 49.90, "currency": "EUR", "date": "2026-11-02", "status": "Completed", "payer": "demo-kunde1@example.com" },
+  { "transactionId": "PPDEMO0000000002", "ref": "#BF1002", "amount": 19.95, "currency": "EUR", "date": "2026-11-03", "status": "Completed", "payer": "demo-kunde2@example.com" },
+  { "transactionId": "PPDEMO0000000003", "ref": "#BF1003", "amount": 129.00, "currency": "EUR", "date": "2026-11-05", "status": "Completed", "payer": "demo-kunde3@example.com" },
+  { "transactionId": "PPDEMO0000000004", "ref": "#BF1004", "amount": 55.00, "currency": "EUR", "date": "2026-11-06", "status": "Completed", "payer": "demo-kunde4@example.com" },
+  { "transactionId": "PPDEMO0000000005", "ref": "#BF1006", "amount": 89.90, "currency": "EUR", "date": "2026-11-08", "status": "Completed", "payer": "demo-kunde6@example.com" },
+  { "transactionId": "PPDEMO0000000006", "ref": "#BF1007", "amount": 25.00, "currency": "EUR", "date": "2026-11-09", "status": "Completed", "payer": "demo-kunde7@example.com" },
+  { "transactionId": "PPDEMO0000000007", "ref": "", "amount": 9.99, "currency": "EUR", "date": "2026-11-10", "status": "Completed", "payer": "demo-spende@example.com" }
+]

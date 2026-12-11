@@ -1,0 +1,13 @@
+SYNTH.PAYPAL SYNC
+Copyright 2026 SYNTH
+
+This product is part of the SYNTH.UNIVERSE project
+("Build your own mobile infrastructure").
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+No third-party runtime dependencies (pure Node.js standard library).
+In LIVE mode it talks to the PayPal REST API (api-m.paypal.com /
+api-m.sandbox.paypal.com) and the Shopify Admin API (*.myshopify.com)
+using credentials the user supplies; those are stored locally only and
+are never bundled. See THIRD_PARTY_NOTICES.md.
