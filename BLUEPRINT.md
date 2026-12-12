@@ -26,7 +26,7 @@ Reconciliation (`reconcile`):
 
 Zero-dep (Node standard modules only). No external processes, no network.
 
-## Workflow (MVP)
+## Workflow
 Setup (port only) → dashboard shows demo txns/orders → **"Start reconciliation"** (token) →
 report with matched/discrepancies/open-PayPal/open-Shopify. `GET /api/v1/report` fetches it again.
 

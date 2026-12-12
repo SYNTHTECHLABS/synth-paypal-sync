@@ -4,7 +4,7 @@
 and writes them to the matching PayPal transaction (PayPal "Add Tracking"). This improves
 seller protection and case handling at PayPal.
 
-> Part of **SYNTH.UNIVERSE** · Status: **BETA** (demo path tested, smoke test green).
+> Part of **SYNTH.UNIVERSE** · Status: **BETA** — not yet device-tested; screenshots to follow.
 > Runs standalone **or** as a tool inside the [SYNTH.CONTROL](https://github.com/SYNTHTECHLABS/synth-control) launcher (port **4918**).
 
 ## Two modes
