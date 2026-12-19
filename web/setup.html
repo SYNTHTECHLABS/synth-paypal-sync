@@ -106,6 +106,7 @@ input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--l
 <script>
 var $=function(s){return document.getElementById(s)};
 var mode='demo', cur=0;
+if(location.port) $('port').value=location.port; // default: the port this page is served on, so the redirect at the end works
 function show(n){cur=n;for(var i=0;i<4;i++){$('step'+i).classList.toggle('active',i===n);$('p'+i).classList.toggle('on',i<=n);}}
 function val(id){return $(id).value.trim()}
 
@@ -153,7 +154,9 @@ $('finish').onclick=function(){
     try{localStorage.setItem('synth_paypal-sync_token',d.token)}catch(e){}
     for(var i=0;i<4;i++)$('step'+i).classList.remove('active');
     $('tok').textContent=d.token; $('done').style.display='block';
-    $('toDash').onclick=function(){location.href='http://127.0.0.1:'+d.port+'/'};
+    var same=String(d.port)===String(location.port);
+    if(!same){ var n=document.createElement('div'); n.className='hint'; n.textContent='You chose port '+d.port+'. Restart the app once; the dashboard will then be at http://127.0.0.1:'+d.port+'/'; $('toDash').parentNode.appendChild(n); }
+    $('toDash').onclick=function(){location.href=same?'/':'http://127.0.0.1:'+d.port+'/'};
   }).catch(function(){$('finish').disabled=false;alert('Connection error')});
 };
 </script>
