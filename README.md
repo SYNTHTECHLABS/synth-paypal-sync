@@ -8,7 +8,7 @@
 finds the PayPal payment of each order, has **PayPal confirm** it, and adds the tracking to it (PayPal "Add Tracking").
 This improves seller protection and case handling at PayPal.
 
-> Part of **SYNTH.UNIVERSE** · Status: **BETA** — runs on a Galaxy Fold 7 (Termux, Node 24). **Demo mode** and the complete live flow against a local mock of PayPal and Shopify (`tests/mock-flow.sh`) are tested. Against the real PayPal/Shopify services this release has not been run by a third party — start in PayPal's sandbox and read the dry-run plan before you transfer anything.
+> Part of **SYNTH.UNIVERSE** · Status: **BETA** — runs on a Galaxy Fold 7 (Termux, Node 24). **Demo mode** and the complete live flow against a local mock of PayPal and Shopify (`tests/mock-flow.sh`) are tested. Against the real PayPal/Shopify services this release has not been run by a third party — start in PayPal's sandbox and read the dry-run preview before you transfer anything.
 > Runs standalone **or** as a tool inside the [SYNTH.CONTROL](https://github.com/SYNTHTECHLABS/synth-control) launcher (port **4918**).
 
 ## Two modes
@@ -27,7 +27,7 @@ For every Shopify order the tool asks, in this order:
 5. Is the tracking number **already at PayPal**? (then it is left alone)
 6. Which **carrier**? Taken from Shopify (DHL, DPD, GLS, UPS, Colissimo, …) — or your fixed default — or your choice for that one shipment.
 
-What remains is the **plan (dry run)**. The real write to PayPal happens **only** after you confirm, one shipment at a time, and each write is **read back** from PayPal. Running it again never transfers the same tracking twice.
+What remains is the **preview (dry run)**. The real write to PayPal happens **only** after you confirm, one shipment at a time, and each write is **read back** from PayPal. Running it again never transfers the same tracking twice.
 
 ## Screenshots
 
@@ -73,7 +73,7 @@ Automatic by default: the carrier comes from Shopify. A carrier PayPal has no co
 | `GET /api/v1/config-info` | open | non-secret settings (mode, env, carrier …) |
 | `POST /api/v1/setup-test` | Setup mode, Origin | Test connection (stores nothing) |
 | `POST /api/v1/test-connection` | **Token** | Test connection with stored keys |
-| `POST /api/v1/plan` | **Token** | Dry-run plan (demo or live) |
+| `POST /api/v1/plan` | **Token** | Dry-run preview (demo or live) |
 | `POST /api/v1/push` | **Token + `confirm:true`** | **live:** transfer tracking to PayPal (optional `items`, per-shipment `carriers`) |
 
 ## Testing and demos without real accounts

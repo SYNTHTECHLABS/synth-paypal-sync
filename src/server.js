@@ -53,6 +53,11 @@ function safeInfo(cfg) {
 // Shopify orders + a PayPal client, depending on the data source.
 async function gather(cfg) {
   if ((cfg && cfg.dataSource) === 'live') {
+    const i = safeInfo(cfg);
+    if (!i.hasPaypalKeys || !i.hasShopifyKeys) {
+      throw new Error('Live mode is selected, but the ' + [!i.hasPaypalKeys && 'PayPal', !i.hasShopifyKeys && 'Shopify'].filter(Boolean).join(' and ') +
+        ' credentials were not entered in the setup. To repeat the setup, stop the app, delete ' + app.CONFIG_FILE + ' and start it again. Or choose Demo mode in the setup to try it without any account.');
+    }
     const since = new Date(Date.now() - Number(cfg.lookbackDays || 60) * 86400000).toISOString().slice(0, 10);
     const orders = await shopify.fetchOrders(cfg, since, 500);
     const pp = paypal.client({ env: cfg.paypalEnv, clientId: cfg.paypalClientId, secret: cfg.paypalSecret });

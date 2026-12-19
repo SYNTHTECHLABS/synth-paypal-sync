@@ -57,7 +57,7 @@ In the wizard choose *Old custom app* and enter the shop domain and the token. S
 
 You do not have to enter carriers. By default the carrier is **taken from Shopify** (the fulfillment's tracking company): DHL, DPD, GLS, UPS, Colissimo, … are translated to PayPal's carrier codes.
 A carrier PayPal has no code for is sent as **Other** together with its name.
-In the wizard (or later in the dashboard) you can choose **"always the same carrier"** instead, set a default for shipments where Shopify names none, and change the carrier of a single shipment in the plan before you transfer.
+In the wizard (or later in the dashboard) you can choose **"always the same carrier"** instead, set a default for shipments where Shopify names none, and change the carrier of a single shipment in the preview before you transfer.
 
 ---
 
@@ -65,7 +65,7 @@ In the wizard (or later in the dashboard) you can choose **"always the same carr
 
 During setup choose **Live** → fill in the PayPal and Shopify fields → press **"Test connection"** for each. Green = good. Then **finish**.
 
-In the dashboard: **"Create plan (dry run)"** shows what would be transferred and why anything is skipped. Only once that
+In the dashboard: **"Create preview (dry run)"** shows what would be transferred and why anything is skipped. Only once that
 is correct, tick the confirmation and **"Transfer tracking to PayPal"**.
 
 How the tool decides (for each Shopify order): it has a tracking number → it was paid with PayPal → the Shopify payment receipt carries a PayPal reference → **PayPal confirms** that payment (amount, currency, status) → the tracking number is **not yet at PayPal** → transfer. Each write is read back from PayPal.
@@ -82,8 +82,8 @@ Shopify's payment receipt format is not officially documented; if an order's rec
 | Shopify: `shop_not_permitted` | App and shop must belong to the same Shopify organization (see 2a). |
 | Shopify: connected, but `read_orders` missing | Release a new app version that includes `read_orders` and approve it in the shop. |
 | Shopify: HTTP 401/403 with the legacy token | Token starts with `shpat_`, the app is installed, scope `read_orders` is granted. After changing scopes, reinstall and copy the new token. |
-| Plan skips orders: "Shopify receipt has no PayPal reference" | Shopify did not store a PayPal ID for that payment. Nothing is guessed; add the tracking number in PayPal by hand for these. |
-| Plan skips orders: "PayPal does not confirm this payment" | PayPal returned a different amount/currency/status for that reference. Check the order. |
+| Preview skips orders: "Shopify receipt has no PayPal reference" | Shopify did not store a PayPal ID for that payment. Nothing is guessed; add the tracking number in PayPal by hand for these. |
+| Preview skips orders: "PayPal does not confirm this payment" | PayPal returned a different amount/currency/status for that reference. Check the order. |
 
 ---
 

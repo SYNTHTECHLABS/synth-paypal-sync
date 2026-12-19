@@ -81,7 +81,7 @@ input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--l
     <div class="card">
       <h3 style="margin:0 0 8px">Shipping carrier</h3>
       <label><input type="radio" name="cmode" value="auto" checked style="width:auto"> <b>Automatic</b> — take the carrier from Shopify (recommended)</label>
-      <div class="hint" style="margin:0 0 6px 24px">Each shipment is sent with the carrier Shopify has on the fulfillment (DHL, DPD, GLS, UPS, Colissimo, …). A carrier PayPal has no own code for is sent as "Other" with its name. You can still change the carrier per shipment in the plan before you transfer.</div>
+      <div class="hint" style="margin:0 0 6px 24px">Each shipment is sent with the carrier Shopify has on the fulfillment (DHL, DPD, GLS, UPS, Colissimo, …). A carrier PayPal has no own code for is sent as "Other" with its name. You can still change the carrier per shipment in the preview before you transfer.</div>
       <label><input type="radio" name="cmode" value="fixed" style="width:auto"> <b>Always the same carrier</b> — ignore what Shopify says</label>
       <label>Default carrier <span class="hint">(used when Shopify gives none, or in the fixed mode)</span></label>
       <select id="defaultCarrier"></select>
@@ -98,7 +98,7 @@ input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--l
   <!-- Done -->
   <div id="done" class="card" style="display:none">
     <div class="sub" style="color:var(--green)">✓ Done</div>
-    <p>Your access token (protects plan &amp; push):</p>
+    <p>Your access token (protects the preview &amp; transfer):</p>
     <div class="tok" id="tok"></div>
     <div class="warn" style="margin:10px 0">Stored in this browser. Note it down as well — it won't be shown again.</div>
     <button class="btn primary" id="toDash" style="width:100%">To the dashboard</button>
@@ -143,6 +143,13 @@ function syncOther(){ $('otherNameBox').style.display=val('defaultCarrier')==='O
 $('defaultCarrier').onchange=syncOther; syncOther();
 
 $('finish').onclick=function(){
+  if(mode==='live'){
+    var miss=[];
+    if(!val('paypalClientId')||!val('paypalSecret'))miss.push('PayPal Client ID and Secret');
+    var cc=val('shopifyAuth')==='client_credentials';
+    if(!val('shopDomain')||(cc?(!val('shopifyClientId')||!val('shopifyClientSecret')):!val('shopifyToken')))miss.push('the Shopify shop domain and '+(cc?'Client ID and Client secret':'Admin API token'));
+    if(miss.length){alert('Live mode needs '+miss.join(' and ')+'. Go back and fill them in, or choose Demo mode to try the tool without any account.');return;}
+  }
   $('finish').disabled=true;
   var body={ dataSource:mode, carrierMode:document.querySelector('input[name=cmode]:checked').value, defaultCarrier:val('defaultCarrier'), defaultCarrierName:val('defaultCarrierName'), lookbackDays:Number(val('lookbackDays')), port:Number(val('port')) };
   if(mode==='live'){

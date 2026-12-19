@@ -14,7 +14,7 @@
 | Risk | Measure |
 |---|---|
 | Unauthorized action | Every non-GET request needs the access token (`X-Synth-Token`, timing-safe compare) **and** an origin check (loopback + own port only). |
-| Wrong write | The plan is rebuilt from fresh data at transfer time. PayPal must confirm amount, currency and status of the referenced payment first. Nothing is guessed: orders without a usable PayPal reference are skipped. |
+| Wrong write | The preview is rebuilt from fresh data at transfer time. PayPal must confirm amount, currency and status of the referenced payment first. Nothing is guessed: orders without a usable PayPal reference are skipped. |
 | Duplicate write | Before writing, PayPal is asked whether the tracking number already exists; a second run transfers nothing twice. |
 | Network exposure | Binds `127.0.0.1` only. Shop domain must be `*.myshopify.com`; only HTTPS is used. |
 | Secrets in the repo | `.gitignore` covers `config.json`, tokens, logs, `.env*`. Test credentials in `tests/mock-apis.cjs` are obviously fake. |

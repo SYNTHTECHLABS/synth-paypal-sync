@@ -38,9 +38,9 @@ select,input{padding:8px;border-radius:10px;border:1px solid var(--line,#1f3a33)
     <div style="display:flex;gap:8px;align-items:center">
       <div class="sub" style="flex:1">Tracking sync Shopify → PayPal</div>
       <button class="btn ghost" id="test">Test connection</button>
-      <button class="btn primary" id="plan">Create plan (dry run)</button>
+      <button class="btn primary" id="plan">Create preview (dry run)</button>
     </div>
-    <div class="sub" id="planState" style="margin-top:10px">ready — no plan created yet</div>
+    <div class="sub" id="planState" style="margin-top:10px">ready — no preview yet. Nothing is written until you confirm.</div>
     <div class="res" id="testRes" style="display:none;margin-top:8px;font-size:13px"></div>
   </div>
 
@@ -51,15 +51,15 @@ select,input{padding:8px;border-radius:10px;border:1px solid var(--line,#1f3a33)
       <select id="cDefault"></select>
     </div>
     <input id="cName" maxlength="60" placeholder="Carrier name for “Other”" style="display:none;margin-top:8px">
-    <div class="sub" style="margin-top:6px">Default is used when Shopify names no carrier (or in fixed mode). You can also change the carrier of a single shipment in the list below before transferring.</div>
+    <div class="sub" style="margin-top:6px">Default is used when Shopify names no carrier (or in fixed mode). You can also change the carrier of a single shipment in the preview list below before transferring.</div>
     <button class="btn ghost" id="cSave" style="margin-top:8px">Save carrier settings</button>
   </div>
 
   <div class="card">
     <div class="sub" style="margin-bottom:8px">To transfer (preview)</div>
-    <div id="pushList" class="empty">No plan yet. Press "Create plan".</div>
+    <div id="pushList" class="empty">No preview yet. Press "Create preview".</div>
     <div class="confirm" id="confirmBox" style="display:none">
-      <input type="checkbox" id="confirm"><label for="confirm" style="font-size:13px">I have reviewed the plan and want to transfer the tracking data to PayPal.</label>
+      <input type="checkbox" id="confirm"><label for="confirm" style="font-size:13px">I have reviewed the preview and want to transfer the tracking data to PayPal.</label>
     </div>
     <button class="btn danger" id="push" style="width:100%;display:none" disabled>Transfer tracking to PayPal</button>
   </div>
@@ -90,8 +90,10 @@ function renderStatus(d){
   var info=d.info||{};INFO=info;CARRIERS=info.carriers||[];fillCarrierSettings();
   $('liveTxt').textContent=info.dataSource==='live'?'LIVE':'Demo';
   $('ver').textContent='v'+(d.version||'?')+' · '+(info.dataSource==='live'?('Live · PayPal '+(info.paypalEnv||'')):'Demo mode');
-  if(info.dataSource==='live'){
-    $('modeWarn').innerHTML='<b>Live mode.</b> The transfer writes real tracking data into PayPal ('+esc(info.paypalEnv||'')+'). Always review the dry-run plan first. Credentials stay local.';
+  if(info.dataSource==='live'&&(!info.hasPaypalKeys||!info.hasShopifyKeys)){
+    $('modeWarn').innerHTML='<b>Live mode without credentials.</b> The setup was finished without '+(!info.hasPaypalKeys?'PayPal ':'')+(!info.hasPaypalKeys&&!info.hasShopifyKeys?'and ':'')+(!info.hasShopifyKeys?'Shopify ':'')+'credentials, so nothing can be checked yet. Repeat the setup and fill them in, or choose Demo mode.';
+  }else if(info.dataSource==='live'){
+    $('modeWarn').innerHTML='<b>Live mode.</b> The transfer writes real tracking data into PayPal ('+esc(info.paypalEnv||'')+'). Always review the dry-run preview first. Credentials stay local.';
   }else{
     $('modeWarn').innerHTML='<b>Demo mode.</b> Synthetic sample data is used, <b>no</b> network, no real push. To connect your own accounts: run setup again.';
   }
@@ -126,7 +128,7 @@ function renderPlan(plan){
     html+=byR[k].map(function(x){return '<div class="item"><span>'+esc(x.ref||x.shopifyOrderId)+(x.detail?' <span class="sub">'+esc(x.detail)+'</span>':'')+'</span></div>'}).join('');
   });
   $('skipList').className=sk.length?'':'empty';$('skipList').innerHTML=sk.length?html:'—';
-  $('planState').textContent='Plan: '+tp.length+' ready · '+sk.length+' skipped · source '+(plan.source||'?');
+  $('planState').textContent='Preview: '+tp.length+' ready · '+sk.length+' skipped · source '+(plan.source||'?');
   updatePushBtn();
 }
 function updatePushBtn(){
@@ -145,17 +147,17 @@ $('cDefault').onchange=syncCName;
 $('cSave').onclick=function(){
   if(needTok())return;
   fetch('/api/v1/carrier-settings',{method:'POST',headers:hdr(),body:JSON.stringify({carrierMode:$('cMode').value,defaultCarrier:$('cDefault').value,defaultCarrierName:$('cName').value})})
-  .then(function(r){return r.json()}).then(function(d){toast(d.ok?'Carrier settings saved — create a new plan':(d.message||'Error'))}).catch(function(){toast('Connection error')});
+  .then(function(r){return r.json()}).then(function(d){toast(d.ok?'Carrier settings saved — create a new preview':(d.message||'Error'))}).catch(function(){toast('Connection error')});
 };
 
 function refresh(){ fetch('/api/v1/status',{headers:hdr()}).then(function(r){return r.json()}).then(renderStatus).catch(function(){$('dot').classList.add('bad');$('liveTxt').textContent='offline'}); }
 
 $('plan').onclick=function(){
   if(needTok())return;
-  $('plan').disabled=true;$('planState').textContent='Creating plan…';
+  $('plan').disabled=true;$('planState').textContent='Creating preview…';
   fetch('/api/v1/plan',{method:'POST',headers:hdr()}).then(function(r){return r.json()}).then(function(d){
     $('plan').disabled=false;
-    if(d.ok){renderPlan(d.plan);toast('Plan created: '+d.plan.summary.toPush+' ready');refresh();}
+    if(d.ok){renderPlan(d.plan);toast('Preview created: '+d.plan.summary.toPush+' ready');refresh();}
     else{toast(d.message||'Error');if(/token/i.test(d.message||''))$('tokbar').style.display='block';$('planState').textContent='Error: '+esc(d.message||'');}
   }).catch(function(){$('plan').disabled=false;toast('Connection error')});
 };
