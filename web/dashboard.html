@@ -90,16 +90,16 @@ function renderStatus(d){
   $('liveTxt').textContent=info.dataSource==='live'?'LIVE':'Demo';
   $('ver').textContent='v'+(d.version||'?')+' · '+(info.dataSource==='live'?('Live · PayPal '+(info.paypalEnv||'')):'Demo mode');
   if(info.dataSource==='live'){
-    $('modeWarn').innerHTML='<b>Live mode.</b> The push writes real tracking data into PayPal ('+esc(info.paypalEnv||'')+'). Always review the dry-run plan first. Credentials stay local.';
+    $('modeWarn').innerHTML='<b>Live mode.</b> The transfer writes real tracking data into PayPal ('+esc(info.paypalEnv||'')+'). Always review the dry-run plan first. Credentials stay local.';
   }else{
     $('modeWarn').innerHTML='<b>Demo mode.</b> Synthetic sample data is used, <b>no</b> network, no real push. To connect your own accounts: run setup again.';
   }
   var s=d.lastPlan&&d.lastPlan.summary, p=d.lastPush;
   $('kpis').innerHTML=
-    '<div class="kpi g"><small>Ready to push</small><b>'+(s?s.toPush:'—')+'</b></div>'+
+    '<div class="kpi g"><small>Ready to transfer</small><b>'+(s?s.toPush:'—')+'</b></div>'+
     '<div class="kpi y"><small>Skipped</small><b>'+(s?s.skipped:'—')+'</b></div>'+
     '<div class="kpi b"><small>Orders checked</small><b>'+(s?s.orders:'—')+'</b></div>'+
-    '<div class="kpi"><small>Last push</small><b>'+(p?(p.pushed+'/'+(p.pushed+p.failed)):'—')+'</b></div>';
+    '<div class="kpi"><small>Last transfer</small><b>'+(p?(p.pushed+'/'+(p.pushed+p.failed)):'—')+'</b></div>';
 }
 
 function renderPlan(plan){
