@@ -52,6 +52,16 @@ Step by step: **[docs/API-KEYS.md](docs/API-KEYS.md)**. In short:
 | `POST /api/v1/plan` | **Token** | Dry-run plan (demo or live) |
 | `POST /api/v1/push` | **Token + `confirm:true`** | **live:** transfer tracking to PayPal |
 
+## Testing and demos without real accounts
+`tests/mock-apis.cjs` is a local HTTPS mock of the few PayPal and Shopify endpoints this tool calls. With it you can run live mode end to end (connection tests, plan, confirmed push) using obviously fake credentials, for screenshots, demos and CI:
+
+```bash
+node tests/mock-apis.cjs 4959 /tmp/mock-certs &
+export SYNTH_PAYPAL_SYNC_PAYPAL_BASE_URL=https://127.0.0.1:4959 SYNTH_PAYPAL_SYNC_SHOPIFY_BASE_URL=https://127.0.0.1:4959 NODE_EXTRA_CA_CERTS=/tmp/mock-certs/cert.pem
+```
+
+The two `*_BASE_URL` variables are read from the environment only (never from the UI) and must be `https://host[:port]`. `bash tests/mock-flow.sh` runs this scenario as a test. Fake demo credentials are defined at the top of `tests/mock-apis.cjs`.
+
 ## Security / limitations
 - Binds to `127.0.0.1` only; mutating actions require token + origin check.
 - Secrets stay local (`~/.config/synth/paypal-sync/config.json`, 0600, `.gitignore`).

@@ -9,6 +9,9 @@
 const { request } = require('./httpc');
 
 function base(env) {
+  // Test/demo hook: point the client at a local mock (see tests/mock-apis.cjs). HTTPS only, set via environment, never via the UI.
+  const o = process.env.SYNTH_PAYPAL_SYNC_PAYPAL_BASE_URL;
+  if (o && /^https:\/\/[^/]+$/.test(o)) return o;
   return (String(env).toLowerCase() === 'live')
     ? 'https://api-m.paypal.com'
     : 'https://api-m.sandbox.paypal.com';

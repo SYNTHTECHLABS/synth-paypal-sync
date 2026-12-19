@@ -6,6 +6,12 @@
  */
 const { request } = require('./httpc');
 
+// Test/demo hook: send all shop requests to a local mock (see tests/mock-apis.cjs). HTTPS only, environment only.
+function origin(host) {
+  const o = process.env.SYNTH_PAYPAL_SYNC_SHOPIFY_BASE_URL;
+  return (o && /^https:\/\/[^/]+$/.test(o)) ? o : 'https://' + host;
+}
+
 function normShop(shop) {
   let s = String(shop || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   if (s && !s.includes('.')) s += '.myshopify.com';
@@ -20,7 +26,7 @@ async function ping(shop, token, apiVersion) {
   try {
     const r = await request({
       method: 'GET',
-      url: 'https://' + host + '/admin/api/' + ver + '/shop.json',
+      url: origin(host) + '/admin/api/' + ver + '/shop.json',
       headers: { 'x-shopify-access-token': token, 'accept': 'application/json' }
     });
     if (r.status === 200 && r.json && r.json.shop) return { ok: true, message: 'Shopify connection ok: ' + (r.json.shop.name || host) };
@@ -40,7 +46,7 @@ async function fetchFulfilledOrders(shop, token, apiVersion, opts) {
   }).toString();
   const r = await request({
     method: 'GET',
-    url: 'https://' + host + '/admin/api/' + ver + '/orders.json?' + qs,
+    url: origin(host) + '/admin/api/' + ver + '/orders.json?' + qs,
     headers: { 'x-shopify-access-token': token, 'accept': 'application/json' }
   });
   if (r.status !== 200 || !r.json) {
