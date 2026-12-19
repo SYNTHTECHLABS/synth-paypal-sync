@@ -1,5 +1,7 @@
 # SYNTH.PAYPAL SYNC
 
+**Project page:** [synthtechlabs.github.io/projects/paypal-sync](https://synthtechlabs.github.io/projects/paypal-sync/) · **All SYNTH.UNIVERSE tools:** [synthtechlabs.github.io](https://synthtechlabs.github.io/)
+
 **Tracking sync Shopify → PayPal.** Reads tracking numbers from fulfilled Shopify orders
 and writes them to the matching PayPal transaction (PayPal "Add Tracking"). This improves
 seller protection and case handling at PayPal.
