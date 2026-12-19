@@ -11,6 +11,10 @@ This improves seller protection and case handling at PayPal.
 > Part of **SYNTH.UNIVERSE** · Status: **BETA** — runs on a Galaxy Fold 7 (Termux, Node 24). **Demo mode** and the complete live flow against a local mock of PayPal and Shopify (`tests/mock-flow.sh`) are tested. Against the real PayPal/Shopify services this release has not been run by a third party — start in PayPal's sandbox and read the dry-run preview before you transfer anything.
 > Runs standalone **or** as a tool inside the [SYNTH.CONTROL](https://github.com/SYNTHTECHLABS/synth-control) launcher (port **4918**).
 
+<p align="center">
+<img src="docs/screenshots/06-confirm.png" width="86%" alt="SYNTH.PAYPAL SYNC dashboard: preview with three shipments ready, carrier taken from Shopify, confirmation before the transfer">
+</p>
+
 ## Two modes
 
 - **Demo** (default): synthetic sample data, **no network**, no real push — for trying it out.
@@ -31,22 +35,43 @@ What remains is the **preview (dry run)**. The real write to PayPal happens **on
 
 ## Screenshots
 
-Setup wizard (demo data and the local mock, no real accounts):
+All pictures show the demo with sample data and the local mock — no real accounts.
 
-<p>
-<img src="docs/screenshots/01-start.png" width="49%" alt="Step 1: choose demo or live mode">
-<img src="docs/screenshots/02-paypal.png" width="49%" alt="Connect PayPal and test the connection">
-<img src="docs/screenshots/03-shopify.png" width="49%" alt="Connect Shopify with a Dev Dashboard app (Client ID and secret)">
-<img src="docs/screenshots/04-carrier.png" width="49%" alt="Carrier from Shopify automatically, or one fixed carrier">
-</p>
+### Dashboard
 
-Dashboard (preview, confirmation, result):
+<table>
+<tr>
+<td rowspan="2" width="34%" valign="top" align="center"><img src="docs/screenshots/05-preview.png" alt="Preview (dry run): three shipments ready, five skipped, each with the reason"><br><sub><b>1 · Preview</b><br>3 ready, 5 skipped — every skip has a reason</sub></td>
+<td width="66%" align="center"><img src="docs/screenshots/06-confirm.png" alt="Review the preview, tick the confirmation, then transfer"><br><sub><b>2 · Confirm</b> — change a carrier if needed, tick the box, transfer</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/screenshots/07-transferred.png" alt="After the transfer: 3 of 3 written to PayPal"><br><sub><b>3 · Done</b> — each write is read back from PayPal</sub></td>
+</tr>
+</table>
 
-<p>
-<img src="docs/screenshots/05-preview.png" width="49%" alt="Preview: three shipments ready to transfer, five skipped with the reason">
-<img src="docs/screenshots/06-confirm.png" width="49%" alt="Review the preview, tick the confirmation, then transfer">
-<img src="docs/screenshots/07-transferred.png" width="49%" alt="After the transfer: 3 of 3 written to PayPal">
-</p>
+### Setup wizard
+
+<table>
+<tr>
+<td width="50%" align="center"><img src="docs/screenshots/01-start.png" alt="Step 1: choose demo or live mode"><br><sub><b>1 · Demo or live</b></sub></td>
+<td width="50%" align="center"><img src="docs/screenshots/02-paypal.png" alt="Connect PayPal and test the connection"><br><sub><b>2 · PayPal</b> — connect and test</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/screenshots/03-shopify.png" alt="Connect Shopify with a Dev Dashboard app (Client ID and secret)"><br><sub><b>3 · Shopify</b> — Dev Dashboard app (Client ID + secret)</sub></td>
+<td align="center"><img src="docs/screenshots/04-carrier.png" alt="Carrier from Shopify automatically, or one fixed carrier"><br><sub><b>4 · Carrier</b> — from Shopify, or one fixed carrier</sub></td>
+</tr>
+</table>
+
+## Auto-sync (optional, off by default)
+Instead of pressing a button you can let the tool check regularly. In the dashboard card **Auto-sync** choose a mode and an interval (5 minutes to 24 hours):
+
+| Mode | What happens |
+|---|---|
+| **Off** (default) | Nothing runs by itself. |
+| **Preview only** | Every N minutes a preview is created and shown on the dashboard. **Nothing is written to PayPal.** |
+| **Transfer automatically** | Every N minutes the preview is created and what PayPal confirms is transferred. You have to tick an explicit acknowledgement once. |
+
+The automatic transfer uses exactly the same safeguards as the manual one: PayPal must confirm the payment, anything already tracked is left alone, shipments with carrier "Other" but no name are held back for you, writes go one at a time, every write is read back, and the run stops at the first problem. After any failed or unconfirmed write the automation **pauses itself** and tells you why; it continues only when you press **Resume**. Each run is logged on the dashboard. The timer lives in the running app: if the app is stopped, nothing runs (and nothing is caught up wrongly — the next run simply looks at the current state).
 
 ## Installation
 
@@ -83,6 +108,10 @@ Automatic by default: the carrier comes from Shopify. A carrier PayPal has no co
 | `POST /api/v1/test-connection` | **Token** | Test connection with stored keys |
 | `POST /api/v1/plan` | **Token** | Dry-run preview (demo or live) |
 | `POST /api/v1/push` | **Token + `confirm:true`** | **live:** transfer tracking to PayPal (optional `items`, per-shipment `carriers`) |
+| `GET /api/v1/autosync` | open | Auto-sync settings, next run, last runs (no secrets) |
+| `POST /api/v1/autosync` | **Token** | Set mode (`off`/`preview`/`transfer`), `intervalMinutes`, `acknowledge`, `resume` |
+| `POST /api/v1/autosync/run` | **Token** | Run the automation once now (needs mode ≠ off, not paused) |
+| `GET /api/v1/last-plan` | open | The last stored preview |
 
 ## Testing and demos without real accounts
 `tests/mock-apis.cjs` is a local HTTPS mock of the PayPal and Shopify endpoints this tool calls (Shopify token exchange + GraphQL, PayPal orders/captures/sale/trackers). With it you can run live mode end to end (connection tests, plan, confirmed push, second run) using obviously fake credentials, for screenshots, demos and CI:
@@ -92,7 +121,7 @@ node tests/mock-apis.cjs 4959 /tmp/mock-certs &
 export SYNTH_PAYPAL_SYNC_PAYPAL_BASE_URL=https://127.0.0.1:4959 SYNTH_PAYPAL_SYNC_SHOPIFY_BASE_URL=https://127.0.0.1:4959 NODE_EXTRA_CA_CERTS=/tmp/mock-certs/cert.pem
 ```
 
-The two `*_BASE_URL` variables are read from the environment only (never from the UI) and must be `https://host[:port]`. `bash tests/mock-flow.sh` runs this scenario as a test. Fake demo credentials are defined at the top of `tests/mock-apis.cjs`.
+The two `*_BASE_URL` variables are read from the environment only (never from the UI) and must be `https://host[:port]`. `bash tests/mock-flow.sh` runs this scenario as a test; `bash tests/auto-flow.sh` tests the auto-sync (preview-only writes nothing, acknowledgement gate, pause after a failed write, resume, no duplicates, the timer). Fake demo credentials are defined at the top of `tests/mock-apis.cjs`.
 
 ## Security / limitations
 - Binds to `127.0.0.1` only; mutating actions require token + origin check.
@@ -101,7 +130,7 @@ The two `*_BASE_URL` variables are read from the environment only (never from th
 - The PayPal reference is taken from Shopify's payment receipt, whose format Shopify does not officially document. It is only a lead: PayPal must confirm amount, currency and status before anything is written. If a receipt has no usable reference the order is skipped.
 - Shopify apps can read the last 60 days of orders unless they have the `read_all_orders` scope.
 - Dev Dashboard "client credentials" login: app and shop must belong to the same Shopify organization.
-- **Always** review the dry run before the live transfer.
+- **Always** review the dry run before the live transfer. Use the automatic transfer only after you have watched the preview for a while (preview-only mode is made for that).
 
 ## License
 [Apache-2.0](LICENSE) · see [NOTICE](NOTICE).

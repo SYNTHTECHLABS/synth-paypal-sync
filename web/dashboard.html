@@ -55,6 +55,25 @@ select,input{padding:8px;border-radius:10px;border:1px solid var(--line,#1f3a33)
     <button class="btn ghost" id="cSave" style="margin-top:8px">Save carrier settings</button>
   </div>
 
+  <div class="card" id="autoCard">
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><div class="sub" style="flex:1">Auto-sync (optional)</div><span class="pill" id="autoPill">off</span></div>
+    <div class="row2">
+      <select id="aMode"><option value="off">Off — only when I press a button</option><option value="preview">Preview only — check regularly, write nothing</option><option value="transfer">Transfer automatically — what PayPal confirms</option></select>
+      <select id="aEvery"></select>
+    </div>
+    <div class="confirm" id="aAckBox" style="display:none;margin-top:8px">
+      <input type="checkbox" id="aAck"><label for="aAck" style="font-size:13px">I understand that tracking numbers are then written to PayPal <b>without asking each time</b>. The same checks apply as for the manual transfer: PayPal must confirm the payment, anything already tracked is left alone, each write is read back, and everything stops at the first problem.</label>
+    </div>
+    <div class="sub" id="aState" style="margin-top:8px">—</div>
+    <div class="warn" id="aPaused" style="display:none;margin-top:8px"></div>
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+      <button class="btn ghost" id="aSave">Save auto-sync</button>
+      <button class="btn ghost" id="aRun">Run now</button>
+      <button class="btn ghost" id="aResume" style="display:none">Resume</button>
+    </div>
+    <div id="aLog" style="margin-top:8px"></div>
+  </div>
+
   <div class="card">
     <div class="sub" style="margin-bottom:8px">To transfer (preview)</div>
     <div id="pushList" class="empty">No preview yet. Press "Create preview".</div>
@@ -128,7 +147,7 @@ function renderPlan(plan){
     html+=byR[k].map(function(x){return '<div class="item"><span>'+esc(x.ref||x.shopifyOrderId)+(x.detail?' <span class="sub">'+esc(x.detail)+'</span>':'')+'</span></div>'}).join('');
   });
   $('skipList').className=sk.length?'':'empty';$('skipList').innerHTML=sk.length?html:'—';
-  $('planState').textContent='Preview: '+tp.length+' ready · '+sk.length+' skipped · source '+(plan.source||'?');
+  $('planState').textContent='Preview: '+tp.length+' ready · '+sk.length+' skipped · source '+(plan.source||'?')+(plan.generatedAt?' · '+ago(plan.generatedAt):'');
   updatePushBtn();
 }
 function updatePushBtn(){
@@ -150,7 +169,46 @@ $('cSave').onclick=function(){
   .then(function(r){return r.json()}).then(function(d){toast(d.ok?'Carrier settings saved — create a new preview':(d.message||'Error'))}).catch(function(){toast('Connection error')});
 };
 
-function refresh(){ fetch('/api/v1/status',{headers:hdr()}).then(function(r){return r.json()}).then(renderStatus).catch(function(){$('dot').classList.add('bad');$('liveTxt').textContent='offline'}); }
+var AUTO=null,aFilled=false;
+var MODE_TXT={off:'off',preview:'preview only',transfer:'automatic transfer'};
+function ago(iso){if(!iso)return '';var m=Math.round((Date.now()-new Date(iso).getTime())/60000);return m<1?'just now':(m<60?m+' min ago':Math.round(m/60)+' h ago')}
+function inMin(iso){if(!iso)return '';var m=Math.round((new Date(iso).getTime()-Date.now())/60000);return m<=0?'any moment':'in '+m+' min'}
+function ivTxt(m){return m<60?m+' minutes':(m%60?m+' minutes':(m/60)+(m===60?' hour':' hours'))}
+function renderAuto(a){
+  if(!a)return;AUTO=a;var s=a.settings||{};
+  if(!aFilled){aFilled=true;
+    $('aEvery').innerHTML=(a.intervals||[30]).map(function(m){return '<option value="'+m+'">Every '+ivTxt(m)+'</option>'}).join('');
+    $('aMode').value=s.mode;$('aEvery').value=String(s.intervalMinutes);$('aAck').checked=false;syncAck();}
+  var p=$('autoPill');p.textContent=s.pausedReason?'paused':MODE_TXT[s.mode];p.className='pill'+(s.pausedReason?' warn':(s.mode==='off'?' skip':''));
+  var t=[];
+  if(s.mode==='off')t.push('Nothing runs by itself.');
+  else{t.push(MODE_TXT[s.mode]+', every '+ivTxt(s.intervalMinutes));
+    if(a.running)t.push('running now…');else if(a.nextRunAt&&!s.pausedReason)t.push('next run '+inMin(a.nextRunAt));}
+  if(a.lastRun)t.push('last run '+ago(a.lastRun.at)+(a.lastRun.error?' (problem)':''));
+  $('aState').textContent=t.join(' · ');
+  var pz=$('aPaused');if(s.pausedReason){pz.style.display='block';pz.innerHTML='<b>Paused.</b> '+esc(s.pausedReason);}else pz.style.display='none';
+  $('aResume').style.display=s.pausedReason?'inline-block':'none';
+  var log=a.log||[];
+  $('aLog').innerHTML=log.length?log.slice(0,5).map(function(x){
+    var what=x.error?('<span class="pill warn">problem</span> '+esc(x.error)):(x.mode==='transfer'?('<span class="pill">'+(x.pushed||0)+' transferred</span> '+(x.toPush||0)+' ready'+(x.held?' · '+x.held+' held (carrier name missing)':'')):('<span class="pill">'+(x.toPush||0)+' ready</span>'));
+    return '<div class="item"><span><span class="sub">'+esc(ago(x.at))+' · '+esc(x.trigger)+' · '+esc(x.mode)+'</span><br>'+what+' <span class="sub">· '+(x.skipped==null?'':x.skipped+' skipped · ')+esc(x.source||'')+'</span></span></div>';
+  }).join(''):'';
+}
+function syncAck(){$('aAckBox').style.display=$('aMode').value==='transfer'?'flex':'none'}
+$('aMode').onchange=syncAck;
+function autoPost(path,body,okMsg){
+  if(needTok())return;
+  fetch(path,{method:'POST',headers:hdr(),body:JSON.stringify(body||{})}).then(function(r){return r.json()}).then(function(d){
+    if(d.ok){toast(okMsg);aFilled=true;renderAuto(d.auto||d);refresh();if(d.entry&&d.entry.toPush!=null)loadPlan();}
+    else toast(d.message||'Error');
+  }).catch(function(){toast('Connection error')});
+}
+$('aSave').onclick=function(){autoPost('/api/v1/autosync',{mode:$('aMode').value,intervalMinutes:Number($('aEvery').value),acknowledge:$('aAck').checked},'Auto-sync saved')};
+$('aRun').onclick=function(){$('aRun').disabled=true;autoPost('/api/v1/autosync/run',{},'Run finished');setTimeout(function(){$('aRun').disabled=false},1500)};
+$('aResume').onclick=function(){autoPost('/api/v1/autosync',{resume:true},'Auto-sync resumed')};
+function loadPlan(){fetch('/api/v1/last-plan',{headers:hdr()}).then(function(r){return r.json()}).then(function(d){if(d.ok&&d.plan)renderPlan(d.plan)}).catch(function(){})}
+
+function refresh(){ fetch('/api/v1/status',{headers:hdr()}).then(function(r){return r.json()}).then(function(d){renderStatus(d);renderAuto(d.auto)}).catch(function(){$('dot').classList.add('bad');$('liveTxt').textContent='offline'}); }
 
 $('plan').onclick=function(){
   if(needTok())return;
@@ -190,7 +248,7 @@ $('push').onclick=function(){
 };
 $('tokSave').onclick=function(){var v=$('tokInput').value.trim();if(!v)return;TOKEN=v;try{localStorage.setItem('synth_paypal-sync_token',v)}catch(e){}$('tokbar').style.display='none';toast('Token saved');refresh()};
 if(!TOKEN)$('tokbar').style.display='block';
-refresh();setInterval(refresh,5000);
+refresh();loadPlan();setInterval(refresh,5000);
 </script>
 </body>
 </html>

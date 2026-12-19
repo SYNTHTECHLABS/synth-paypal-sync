@@ -12,3 +12,4 @@ jobs:
       - run: mkdir -p ~/.cache && bash tests/setup-live.sh
       - run: node tests/unit.cjs
       - run: bash tests/mock-flow.sh
+      - run: bash tests/auto-flow.sh

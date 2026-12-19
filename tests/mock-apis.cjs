@@ -24,6 +24,7 @@ const port = Number(process.argv[2]) || 4959;
 const certDir = path.resolve(process.argv[3] || path.join(__dirname, '..', '.mock-certs'));
 const orders = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'demo', 'shopify-orders.json'), 'utf8'));
 const pp = require('../src/demo-paypal').create();
+let failedOnce = false;
 const CC_TOKEN = 'shpat_mock_client_credentials_token';
 
 fs.mkdirSync(certDir, { recursive: true, mode: 0o700 });
@@ -64,6 +65,8 @@ https.createServer({ key: fs.readFileSync(key), cert: fs.readFileSync(crt) }, as
   if ((u.pathname.startsWith('/v1/') || u.pathname.startsWith('/v2/'))) {
     if (h.authorization !== 'Bearer A21-DEMO-ACCESS-TOKEN') return send(res, 401, { name: 'AUTHENTICATION_FAILURE' });
     let b = null; try { b = raw ? JSON.parse(raw) : null; } catch { /* ignore */ }
+    // Test hook: the first write whose body contains SYNTH_MOCK_FAIL fails once (to prove the automation pauses itself).
+    if (req.method === 'POST' && process.env.SYNTH_MOCK_FAIL && !failedOnce && raw.includes(process.env.SYNTH_MOCK_FAIL)) { failedOnce = true; console.log('mock PayPal: write', u.pathname, '-> 500 (injected)'); return send(res, 500, { name: 'INTERNAL_SERVER_ERROR' }); }
     const r = pp.handle(req.method, u.pathname, b);
     if (req.method === 'POST') console.log('mock PayPal: write', u.pathname, '->', r.status);
     return send(res, r.status, r.json);

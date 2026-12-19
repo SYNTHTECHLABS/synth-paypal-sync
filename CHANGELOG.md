@@ -1,5 +1,14 @@
 # Changelog — SYNTH.PAYPAL SYNC
 
+## [0.4.0] — 2026-12-19
+
+### New — optional Auto-sync
+- Dashboard card **Auto-sync**: **Off** (default) · **Preview only** (checks regularly, writes nothing) · **Transfer automatically** (needs an explicit acknowledgement). Interval 5 minutes to 24 hours.
+- The automatic transfer uses the same safeguards as the manual one (PayPal confirms the payment, already-tracked is skipped, one write at a time, read-back). Carrier "Other" without a name is held back. **After any failed or unconfirmed write it pauses itself** until you press Resume.
+- Run log on the dashboard, "Run now", the stored preview is shown again after a reload (`GET /api/v1/last-plan`), manual and automatic runs never overlap.
+- New API: `GET/POST /api/v1/autosync`, `POST /api/v1/autosync/run`.
+- Tests: `tests/auto-flow.sh` (new, in CI) and unit tests for the settings rules.
+
 ## [0.3.0] — 2026-12-19
 
 ### Changed — works like the production flow
