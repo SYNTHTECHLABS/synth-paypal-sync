@@ -43,7 +43,7 @@ input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--l
       <select id="paypalEnv"><option value="sandbox">Sandbox (test)</option><option value="live">Live (real)</option></select>
       <label>Client ID</label><input id="paypalClientId" autocomplete="off" placeholder="PayPal REST app client ID">
       <label>Secret</label><input id="paypalSecret" type="password" autocomplete="off" placeholder="PayPal REST app secret">
-      <div class="hint">Create a REST app at developer.paypal.com. Guide: see docs/API-KEYS.md.</div>
+      <div class="hint">Create a REST app at developer.paypal.com (Apps &amp; Credentials, Create App, type Merchant). Open the <a href="https://synthtechlabs.github.io/projects/paypal-sync/#api-keys" target="_blank" rel="noopener noreferrer">step-by-step guide</a>.</div>
       <button class="btn ghost" id="testPaypal" style="margin-top:10px">Test connection</button>
       <div class="res" id="resPaypal"></div>
     </div>
@@ -57,7 +57,7 @@ input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--l
       <label>Shop domain</label><input id="shopDomain" autocomplete="off" placeholder="yourshop.myshopify.com">
       <label>Admin API access token</label><input id="shopifyToken" type="password" autocomplete="off" placeholder="shpat_…">
       <label>API version</label><input id="shopifyApiVersion" value="2024-10">
-      <div class="hint">Custom app in the Shopify Admin, scopes <code>read_orders</code>, <code>read_fulfillments</code>. Guide: docs/API-KEYS.md.</div>
+      <div class="hint">Custom app in the Shopify Admin, scopes <code>read_orders</code>, <code>read_fulfillments</code>. Open the <a href="https://synthtechlabs.github.io/projects/paypal-sync/#api-keys" target="_blank" rel="noopener noreferrer">step-by-step guide</a>.</div>
       <button class="btn ghost" id="testShopify" style="margin-top:10px">Test connection</button>
       <div class="res" id="resShopify"></div>
     </div>

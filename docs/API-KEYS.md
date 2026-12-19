@@ -1,5 +1,7 @@
 # Obtaining credentials (PayPal & Shopify)
 
+The same steps, with German translation and screenshots-ready layout, are on the project page: <https://synthtechlabs.github.io/projects/paypal-sync/#api-keys>.
+
 SYNTH.PAYPAL SYNC runs in **demo mode** without any of these steps. For **live mode**
 (writing real tracking to PayPal) you need two credentials, set up once. Everything stays **local
 on your device** (`config.json`, 0600) — nothing is uploaded or placed in a repo.
@@ -50,6 +52,16 @@ During setup choose **Live** → fill in the PayPal and Shopify fields → press
 
 In the dashboard: **"Create plan (dry run)"** shows what would be transferred. Only once that
 is correct, tick the confirmation and **"Transfer tracking to PayPal"**.
+
+---
+
+## If the connection test fails
+
+| Message | What to check |
+|---|---|
+| PayPal: token request fails | Client ID and Secret copied completely? Sandbox keys only work with environment *Sandbox*, live keys only with *Live*. |
+| Shopify: "rejects the token (401/403)" | Token starts with `shpat_`, the app is **installed**, the scopes `read_orders` and `read_fulfillments` are ticked, and the shop domain is `yourshop.myshopify.com`. After changing scopes, install the app again and copy the new token. |
+| Plan shows "no PayPal transaction found" | PayPal returns transactions only a few hours after payment; the invoice number must equal the Shopify order number. |
 
 ---
 
