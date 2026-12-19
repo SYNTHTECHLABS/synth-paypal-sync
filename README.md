@@ -1,3 +1,5 @@
+<p align="left"><a href="https://synthtechlabs.github.io/"><img src="docs/logo.png" width="84" alt="SYNTH Tech Labs"></a></p>
+
 # SYNTH.PAYPAL SYNC
 
 **Project page:** [synthtechlabs.github.io/projects/paypal-sync](https://synthtechlabs.github.io/projects/paypal-sync/) · **All SYNTH.UNIVERSE tools:** [synthtechlabs.github.io](https://synthtechlabs.github.io/)
@@ -26,6 +28,17 @@ For every Shopify order the tool asks, in this order:
 6. Which **carrier**? Taken from Shopify (DHL, DPD, GLS, UPS, Colissimo, …) — or your fixed default — or your choice for that one shipment.
 
 What remains is the **plan (dry run)**. The real write to PayPal happens **only** after you confirm, one shipment at a time, and each write is **read back** from PayPal. Running it again never transfers the same tracking twice.
+
+## Screenshots
+
+Setup wizard (demo data and the local mock, no real accounts):
+
+<p>
+<img src="docs/screenshots/01-start.png" width="49%" alt="Step 1: choose demo or live mode">
+<img src="docs/screenshots/02-paypal.png" width="49%" alt="Connect PayPal and test the connection">
+<img src="docs/screenshots/03-shopify.png" width="49%" alt="Connect Shopify with a Dev Dashboard app (Client ID and secret)">
+<img src="docs/screenshots/04-carrier.png" width="49%" alt="Carrier from Shopify automatically, or one fixed carrier">
+</p>
 
 ## Installation
 
