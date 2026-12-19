@@ -1,7 +1,7 @@
 schema: 1
 id: paypal-sync
 name: SYNTH.PAYPAL SYNC
-version: 0.2.0
+version: 0.2.1
 category: commerce
 runtime: termux
 standalone: true

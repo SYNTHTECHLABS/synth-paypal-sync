@@ -18,7 +18,7 @@ const paypal = require('./paypal');
 const shopify = require('./shopify');
 const { buildPlan, toPaypalBatch, CARRIERS } = require('./tracksync');
 
-const app = kit.create({ slug: 'paypal-sync', name: 'SYNTH.PAYPAL SYNC', version: '0.2.0', defaultPort: 4918, webDir: path.join(__dirname, '..', 'web') });
+const app = kit.create({ slug: 'paypal-sync', name: 'SYNTH.PAYPAL SYNC', version: '0.2.1', defaultPort: 4918, webDir: path.join(__dirname, '..', 'web') });
 
 const DEMO_DIR = path.join(__dirname, '..', 'demo');
 const PLAN_FILE = path.join(app.DATA_DIR, 'last-plan.json');

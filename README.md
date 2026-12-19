@@ -4,7 +4,7 @@
 and writes them to the matching PayPal transaction (PayPal "Add Tracking"). This improves
 seller protection and case handling at PayPal.
 
-> Part of **SYNTH.UNIVERSE** · Status: **BETA** — not yet device-tested; screenshots to follow.
+> Part of **SYNTH.UNIVERSE** · Status: **BETA** — installed and set up through the SYNTH.CONTROL launcher on a Galaxy Fold 7 (Termux, Node 24); **demo mode** (plan, confirmation gate) works. Live mode with your own PayPal/Shopify keys has not been tested in this release — use the dry-run plan first. Screenshots to follow.
 > Runs standalone **or** as a tool inside the [SYNTH.CONTROL](https://github.com/SYNTHTECHLABS/synth-control) launcher (port **4918**).
 
 ## Two modes
