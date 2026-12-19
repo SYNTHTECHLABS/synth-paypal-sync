@@ -40,6 +40,14 @@ Setup wizard (demo data and the local mock, no real accounts):
 <img src="docs/screenshots/04-carrier.png" width="49%" alt="Carrier from Shopify automatically, or one fixed carrier">
 </p>
 
+Dashboard (preview, confirmation, result):
+
+<p>
+<img src="docs/screenshots/05-preview.png" width="49%" alt="Preview: three shipments ready to transfer, five skipped with the reason">
+<img src="docs/screenshots/06-confirm.png" width="49%" alt="Review the preview, tick the confirmation, then transfer">
+<img src="docs/screenshots/07-transferred.png" width="49%" alt="After the transfer: 3 of 3 written to PayPal">
+</p>
+
 ## Installation
 
 ### Option A — via the Control Center (recommended)
