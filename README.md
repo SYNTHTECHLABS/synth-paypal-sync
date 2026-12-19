@@ -1,8 +1,10 @@
 <p align="left"><a href="https://synthtechlabs.github.io/"><img src="docs/logo.png" width="84" alt="SYNTH Tech Labs"></a></p>
 
+**English** · **[Deutsch](README.de.md)**
+
 # SYNTH.PAYPAL SYNC
 
-**Project page:** [synthtechlabs.github.io/projects/paypal-sync](https://synthtechlabs.github.io/projects/paypal-sync/) · **All SYNTH.UNIVERSE tools:** [synthtechlabs.github.io](https://synthtechlabs.github.io/)
+**Project page:** [synthtechlabs.github.io/projects/paypal-sync](https://synthtechlabs.github.io/projects/paypal-sync/) · **All SYNTH.UNIVERSE tools:** [synthtechlabs.github.io](https://synthtechlabs.github.io/) · **Help:** [support](https://synthtechlabs.github.io/support/)
 
 **Tracking sync Shopify → PayPal.** Reads tracking numbers (and the carrier) from shipped Shopify orders,
 finds the PayPal payment of each order, has **PayPal confirm** it, and adds the tracking to it (PayPal "Add Tracking").
@@ -130,6 +132,12 @@ export SYNTH_PAYPAL_SYNC_PAYPAL_BASE_URL=https://127.0.0.1:4959 SYNTH_PAYPAL_SYN
 
 The two `*_BASE_URL` variables are read from the environment only (never from the UI) and must be `https://host[:port]`. `bash tests/mock-flow.sh` runs this scenario as a test; `bash tests/auto-flow.sh` tests the auto-sync (preview-only writes nothing, acknowledgement gate, pause after a failed write, resume, no duplicates, the timer). Fake demo credentials are defined at the top of `tests/mock-apis.cjs`.
 
+## Help
+- **Questions and setup help:** [Discussions](https://github.com/SYNTHTECHLABS/synth-paypal-sync/discussions) — public, so the answer helps the next person too.
+- **Something does not work:** [open an issue](https://github.com/SYNTHTECHLABS/synth-paypal-sync/issues/new/choose) and pick *Help with installation or setup*.
+- **Common problems:** [Help & support](https://synthtechlabs.github.io/support/) and [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+- **Never post** client secrets, tokens, `config.json` or real order data.
+
 ## Security / limitations
 - Binds to `127.0.0.1` only; mutating actions require token + origin check.
 - Secrets stay local (`~/.config/synth/paypal-sync/config.json`, 0600, `.gitignore`).
@@ -138,6 +146,19 @@ The two `*_BASE_URL` variables are read from the environment only (never from th
 - Shopify apps can read the last 60 days of orders unless they have the `read_all_orders` scope.
 - Dev Dashboard "client credentials" login: app and shop must belong to the same Shopify organization.
 - **Always** review the dry run before the live transfer. Use the automatic transfer only after you have watched the preview for a while (preview-only mode is made for that).
+
+<!-- credits -->
+## Credits
+
+SYNTH.PAYPAL SYNC builds on the work of these projects. Thank you!
+
+- [Termux](https://termux.dev/) — Termux contributors
+- [Node.js](https://nodejs.org/) — OpenJS Foundation
+- [PayPal REST API](https://developer.paypal.com/) — PayPal
+- [Shopify Admin API](https://shopify.dev/) — Shopify
+
+All credits: [synthtechlabs.github.io/credits/](https://synthtechlabs.github.io/credits/). Names and logos belong to their owners; this project is independent and not affiliated with them.
+<!-- /credits -->
 
 ## License
 [Apache-2.0](LICENSE) · see [NOTICE](NOTICE).

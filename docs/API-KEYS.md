@@ -1,6 +1,6 @@
 # Obtaining credentials (PayPal & Shopify)
 
-The same steps, with German translation, are on the project page: <https://synthtechlabs.github.io/projects/paypal-sync/#api-keys>.
+Deutsch: [API-KEYS.de.md](API-KEYS.de.md). The same steps, with German translation, are on the project page: <https://synthtechlabs.github.io/projects/paypal-sync/#api-keys>.
 
 SYNTH.PAYPAL SYNC runs in **demo mode** without any of these steps. For **live mode**
 (writing real tracking to PayPal) you need two credentials, set up once. Everything stays **local
