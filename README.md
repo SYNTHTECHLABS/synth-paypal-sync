@@ -49,6 +49,13 @@ All pictures show the demo with sample data and the local mock — no real accou
 </tr>
 </table>
 
+### Auto-sync
+
+<p align="center">
+<img src="docs/screenshots/08-auto-sync.png" width="80%" alt="Auto-sync card: mode, interval, acknowledgement, next run and run log"><br>
+<sub>Mode and interval, the explicit acknowledgement for automatic transfer, next run and the log of the last runs</sub>
+</p>
+
 ### Setup wizard
 
 <table>

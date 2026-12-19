@@ -190,7 +190,7 @@ function renderAuto(a){
   $('aResume').style.display=s.pausedReason?'inline-block':'none';
   var log=a.log||[];
   $('aLog').innerHTML=log.length?log.slice(0,5).map(function(x){
-    var what=x.error?('<span class="pill warn">problem</span> '+esc(x.error)):(x.mode==='transfer'?('<span class="pill">'+(x.pushed||0)+' transferred</span> '+(x.toPush||0)+' ready'+(x.held?' · '+x.held+' held (carrier name missing)':'')):('<span class="pill">'+(x.toPush||0)+' ready</span>'));
+    var what=x.error?('<span class="pill warn">problem</span> '+esc(x.error)):(x.mode==='transfer'?('<span class="pill">'+(x.pushed||0)+' transferred</span> <span class="sub">'+(x.toPush||0)+' ready'+(x.held?' · '+x.held+' held (carrier name missing)':'')+'</span>'):('<span class="pill">'+(x.toPush||0)+' ready</span>'));
     return '<div class="item"><span><span class="sub">'+esc(ago(x.at))+' · '+esc(x.trigger)+' · '+esc(x.mode)+'</span><br>'+what+' <span class="sub">· '+(x.skipped==null?'':x.skipped+' skipped · ')+esc(x.source||'')+'</span></span></div>';
   }).join(''):'';
 }
