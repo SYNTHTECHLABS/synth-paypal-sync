@@ -1,8 +1,316 @@
 [
-  { "orderId": "SHOP-5001", "ref": "#BF1001", "amount": 49.90, "currency": "EUR", "date": "2026-11-02", "customer": "Jane Doe", "email": "demo-kunde1@example.com", "fulfillmentStatus": "shipped", "trackingNumber": "DEMO-DHL-1001", "carrier": "DHL" },
-  { "orderId": "SHOP-5002", "ref": "#BF1002", "amount": 19.95, "currency": "EUR", "date": "2026-11-03", "customer": "John Doe", "email": "demo-kunde2@example.com", "fulfillmentStatus": "shipped", "trackingNumber": "DEMO-DP-1002", "carrier": "DEUTSCHE_POST" },
-  { "orderId": "SHOP-5003", "ref": "#BF1003", "amount": 129.00, "currency": "EUR", "date": "2026-11-05", "customer": "Mary Sample", "email": "demo-kunde3@example.com", "fulfillmentStatus": "unfulfilled", "trackingNumber": "", "carrier": "" },
-  { "orderId": "SHOP-5004", "ref": "#BF1004", "amount": 59.00, "currency": "EUR", "date": "2026-11-06", "customer": "Joe Public", "email": "demo-kunde4@example.com", "fulfillmentStatus": "shipped", "trackingNumber": "DEMO-DPD-1004", "carrier": "DPD" },
-  { "orderId": "SHOP-5005", "ref": "#BF1005", "amount": 12.50, "currency": "EUR", "date": "2026-11-07", "customer": "Anna Sample", "email": "demo-kunde5@example.com", "fulfillmentStatus": "shipped", "trackingNumber": "DEMO-HERMES-1005", "carrier": "HERMES" },
-  { "orderId": "SHOP-5006", "ref": "#BF1006", "amount": 89.90, "currency": "EUR", "date": "2026-11-08", "customer": "Jane Sample", "email": "demo-kunde6@example.com", "fulfillmentStatus": "shipped", "trackingNumber": "DEMO-DHL-1006", "carrier": "DHL", "alreadyTracked": true }
+  {
+    "id": "gid://shopify/Order/5000001",
+    "legacyResourceId": "5000001",
+    "name": "#1001",
+    "createdAt": "2026-12-01T09:00:00Z",
+    "displayFinancialStatus": "PAID",
+    "totalPriceSet": {
+      "shopMoney": {
+        "amount": "49.90",
+        "currencyCode": "EUR"
+      }
+    },
+    "transactions": [
+      {
+        "kind": "SALE",
+        "status": "SUCCESS",
+        "gateway": "paypal",
+        "formattedGateway": "PayPal",
+        "receiptJson": "{\"paypal_order_id\":\"5O190127TN364715T\",\"paypal_capture_id\":\"3C679366HH908993F\"}",
+        "paymentDetails": null,
+        "amountSet": {
+          "presentmentMoney": {
+            "amount": "49.90",
+            "currencyCode": "EUR"
+          }
+        }
+      }
+    ],
+    "fulfillments": [
+      {
+        "status": "SUCCESS",
+        "trackingInfo": [
+          {
+            "number": "DEMO-DHL-1001",
+            "company": "DHL"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gid://shopify/Order/5000002",
+    "legacyResourceId": "5000002",
+    "name": "#1002",
+    "createdAt": "2026-12-02T09:00:00Z",
+    "displayFinancialStatus": "PAID",
+    "totalPriceSet": {
+      "shopMoney": {
+        "amount": "19.95",
+        "currencyCode": "EUR"
+      }
+    },
+    "transactions": [
+      {
+        "kind": "SALE",
+        "status": "SUCCESS",
+        "gateway": "paypal",
+        "formattedGateway": "PayPal",
+        "receiptJson": "{\"id\":\"7XK58210AB123456C\",\"intent\":\"CAPTURE\",\"status\":\"COMPLETED\",\"purchase_units\":[{\"reference_id\":\"default\"}],\"payment_source\":{\"paypal\":{}}}",
+        "paymentDetails": null,
+        "amountSet": {
+          "presentmentMoney": {
+            "amount": "19.95",
+            "currencyCode": "EUR"
+          }
+        }
+      }
+    ],
+    "fulfillments": [
+      {
+        "status": "SUCCESS",
+        "trackingInfo": [
+          {
+            "number": "DEMO-DPD-1002",
+            "company": "DPD Germany"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gid://shopify/Order/5000003",
+    "legacyResourceId": "5000003",
+    "name": "#1003",
+    "createdAt": "2026-12-03T09:00:00Z",
+    "displayFinancialStatus": "PAID",
+    "totalPriceSet": {
+      "shopMoney": {
+        "amount": "129.00",
+        "currencyCode": "EUR"
+      }
+    },
+    "transactions": [
+      {
+        "kind": "SALE",
+        "status": "SUCCESS",
+        "gateway": "paypal",
+        "formattedGateway": "PayPal",
+        "receiptJson": "{\"paypal_order_id\":\"3ZZ11111AA222222B\",\"paypal_capture_id\":\"0Y333333CC444444D\"}",
+        "paymentDetails": null,
+        "amountSet": {
+          "presentmentMoney": {
+            "amount": "129.00",
+            "currencyCode": "EUR"
+          }
+        }
+      }
+    ],
+    "fulfillments": []
+  },
+  {
+    "id": "gid://shopify/Order/5000004",
+    "legacyResourceId": "5000004",
+    "name": "#1004",
+    "createdAt": "2026-12-04T09:00:00Z",
+    "displayFinancialStatus": "PAID",
+    "totalPriceSet": {
+      "shopMoney": {
+        "amount": "59.00",
+        "currencyCode": "EUR"
+      }
+    },
+    "transactions": [
+      {
+        "kind": "SALE",
+        "status": "SUCCESS",
+        "gateway": "shopify_payments",
+        "formattedGateway": "Shopify Payments",
+        "receiptJson": "{}",
+        "paymentDetails": {
+          "__typename": "CardPaymentDetails",
+          "company": "Visa",
+          "paymentMethodName": "visa"
+        },
+        "amountSet": {
+          "presentmentMoney": {
+            "amount": "59.00",
+            "currencyCode": "EUR"
+          }
+        }
+      }
+    ],
+    "fulfillments": [
+      {
+        "status": "SUCCESS",
+        "trackingInfo": [
+          {
+            "number": "DEMO-DPD-1004",
+            "company": "DPD"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gid://shopify/Order/5000005",
+    "legacyResourceId": "5000005",
+    "name": "#1005",
+    "createdAt": "2026-12-05T09:00:00Z",
+    "displayFinancialStatus": "PAID",
+    "totalPriceSet": {
+      "shopMoney": {
+        "amount": "12.50",
+        "currencyCode": "EUR"
+      }
+    },
+    "transactions": [
+      {
+        "kind": "SALE",
+        "status": "SUCCESS",
+        "gateway": "paypal",
+        "formattedGateway": "PayPal",
+        "receiptJson": "{\"PaymentInfo\":{\"TransactionID\":\"8AB12345CD678901E\"}}",
+        "paymentDetails": null,
+        "amountSet": {
+          "presentmentMoney": {
+            "amount": "12.50",
+            "currencyCode": "EUR"
+          }
+        }
+      }
+    ],
+    "fulfillments": [
+      {
+        "status": "SUCCESS",
+        "trackingInfo": [
+          {
+            "number": "DEMO-HERMES-1005",
+            "company": "Hermes"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gid://shopify/Order/5000006",
+    "legacyResourceId": "5000006",
+    "name": "#1006",
+    "createdAt": "2026-12-06T09:00:00Z",
+    "displayFinancialStatus": "PAID",
+    "totalPriceSet": {
+      "shopMoney": {
+        "amount": "89.90",
+        "currencyCode": "EUR"
+      }
+    },
+    "transactions": [
+      {
+        "kind": "SALE",
+        "status": "SUCCESS",
+        "gateway": "paypal",
+        "formattedGateway": "PayPal",
+        "receiptJson": "{\"paypal_order_id\":\"9PQ44444XY555555Z\",\"paypal_capture_id\":\"2H777777ZZ888888K\"}",
+        "paymentDetails": null,
+        "amountSet": {
+          "presentmentMoney": {
+            "amount": "89.90",
+            "currencyCode": "EUR"
+          }
+        }
+      }
+    ],
+    "fulfillments": [
+      {
+        "status": "SUCCESS",
+        "trackingInfo": [
+          {
+            "number": "DEMO-DHL-1006",
+            "company": "DHL"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gid://shopify/Order/5000007",
+    "legacyResourceId": "5000007",
+    "name": "#1007",
+    "createdAt": "2026-12-07T09:00:00Z",
+    "displayFinancialStatus": "PAID",
+    "totalPriceSet": {
+      "shopMoney": {
+        "amount": "25.00",
+        "currencyCode": "EUR"
+      }
+    },
+    "transactions": [
+      {
+        "kind": "SALE",
+        "status": "SUCCESS",
+        "gateway": "paypal",
+        "formattedGateway": "PayPal",
+        "receiptJson": "{}",
+        "paymentDetails": null,
+        "amountSet": {
+          "presentmentMoney": {
+            "amount": "25.00",
+            "currencyCode": "EUR"
+          }
+        }
+      }
+    ],
+    "fulfillments": [
+      {
+        "status": "SUCCESS",
+        "trackingInfo": [
+          {
+            "number": "DEMO-GLS-1007",
+            "company": "GLS"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gid://shopify/Order/5000008",
+    "legacyResourceId": "5000008",
+    "name": "#1008",
+    "createdAt": "2026-12-08T09:00:00Z",
+    "displayFinancialStatus": "PAID",
+    "totalPriceSet": {
+      "shopMoney": {
+        "amount": "75.00",
+        "currencyCode": "EUR"
+      }
+    },
+    "transactions": [
+      {
+        "kind": "SALE",
+        "status": "SUCCESS",
+        "gateway": "paypal",
+        "formattedGateway": "PayPal",
+        "receiptJson": "{\"paypal_order_id\":\"4MN33333KL222222J\",\"paypal_capture_id\":\"1B999999QQ000000R\"}",
+        "paymentDetails": null,
+        "amountSet": {
+          "presentmentMoney": {
+            "amount": "75.00",
+            "currencyCode": "EUR"
+          }
+        }
+      }
+    ],
+    "fulfillments": [
+      {
+        "status": "SUCCESS",
+        "trackingInfo": [
+          {
+            "number": "DEMO-UPS-1008",
+            "company": "UPS"
+          }
+        ]
+      }
+    ]
+  }
 ]

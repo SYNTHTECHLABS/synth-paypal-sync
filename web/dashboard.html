@@ -13,6 +13,9 @@
 .pill.warn{background:#2a2410;color:#ffd166}.pill.skip{background:#241a10;color:#ffb37a}
 .confirm{display:flex;gap:8px;align-items:center;margin:8px 0}
 .confirm input{width:auto}
+.row2{display:flex;gap:8px}.row2>*{flex:1}
+select,input{padding:8px;border-radius:10px;border:1px solid var(--line,#1f3a33);background:#0b1a16;color:var(--text,#eafff5);font-size:13px;width:100%}
+.item select{width:auto;max-width:190px;padding:3px 6px;font-size:12px;margin-left:4px}
 </style>
 </head>
 <body>
@@ -38,6 +41,17 @@
     </div>
     <div class="sub" id="planState" style="margin-top:10px">ready — no plan created yet</div>
     <div class="res" id="testRes" style="display:none;margin-top:8px;font-size:13px"></div>
+  </div>
+
+  <div class="card">
+    <div class="sub" style="margin-bottom:8px">Shipping carrier</div>
+    <div class="row2">
+      <select id="cMode"><option value="auto">Automatic — from Shopify</option><option value="fixed">Always the default carrier</option></select>
+      <select id="cDefault"></select>
+    </div>
+    <input id="cName" maxlength="60" placeholder="Carrier name for “Other”" style="display:none;margin-top:8px">
+    <div class="sub" style="margin-top:6px">Default is used when Shopify names no carrier (or in fixed mode). You can also change the carrier of a single shipment in the list below before transferring.</div>
+    <button class="btn ghost" id="cSave" style="margin-top:8px">Save carrier settings</button>
   </div>
 
   <div class="card">
@@ -68,11 +82,11 @@ function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clear
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]})}
 function hdr(){var h={'Content-Type':'application/json'};if(TOKEN)h['X-Synth-Token']=TOKEN;return h}
 function needTok(){if(!TOKEN){$('tokbar').style.display='block';toast('Token required');return true}return false}
-var REASON={'no-tracking':'no tracking (not yet shipped)','no-paypal-match':'no PayPal transaction found','already-tracked':'already tracked in PayPal'};
+var REASON={};var CARRIERS=[];var INFO={};
 
 function renderStatus(d){
   $('dot').classList.remove('bad');
-  var info=d.info||{};
+  var info=d.info||{};INFO=info;CARRIERS=info.carriers||[];fillCarrierSettings();
   $('liveTxt').textContent=info.dataSource==='live'?'LIVE':'Demo';
   $('ver').textContent='v'+(d.version||'?')+' · '+(info.dataSource==='live'?('Live · PayPal '+(info.paypalEnv||'')):'Demo mode');
   if(info.dataSource==='live'){
@@ -84,12 +98,12 @@ function renderStatus(d){
   $('kpis').innerHTML=
     '<div class="kpi g"><small>Ready to push</small><b>'+(s?s.toPush:'—')+'</b></div>'+
     '<div class="kpi y"><small>Skipped</small><b>'+(s?s.skipped:'—')+'</b></div>'+
-    '<div class="kpi b"><small>Matched</small><b>'+(s?s.matched:'—')+'</b></div>'+
+    '<div class="kpi b"><small>Orders checked</small><b>'+(s?s.orders:'—')+'</b></div>'+
     '<div class="kpi"><small>Last push</small><b>'+(p?(p.pushed+'/'+(p.pushed+p.failed)):'—')+'</b></div>';
 }
 
 function renderPlan(plan){
-  lastPlan=plan;
+  lastPlan=plan;REASON=plan.reasons||{};
   var tp=plan.toPush||[], sk=plan.skipped||[];
   if(!tp.length){
     $('pushList').className='empty';$('pushList').innerHTML='Nothing to transfer.';
@@ -97,17 +111,18 @@ function renderPlan(plan){
   }else{
     $('pushList').className='';
     $('pushList').innerHTML=tp.map(function(it){
-      return '<label class="item"><input type="checkbox" class="pick" data-id="'+esc(it.shopifyOrderId)+'" checked>'+
+      return '<div class="item"><input type="checkbox" class="pick" data-id="'+esc(it.id)+'" checked>'+
         '<span><b>'+esc(it.ref||it.shopifyOrderId)+'</b> → '+esc(it.trackingNumber)+
-        '<span class="pill">'+esc(it.carrier)+'</span>'+(it.amountWarning?'<span class="pill warn">Check amount</span>':'')+
-        '<div class="sub">PayPal '+esc(it.paypalTransactionId)+'</div></span></label>';
+        '<select class="csel" data-id="'+esc(it.id)+'" data-orig="'+esc(it.carrier)+'">'+opts(it.carrier)+'</select>'+
+        (it.carrier==='OTHER'?'<span class="pill">'+esc(it.carrierName||'name missing')+'</span>':'')+
+        '<div class="sub">carrier: '+esc(it.carrierSource)+(it.carrierRaw?' (“'+esc(it.carrierRaw)+'”)':'')+' · PayPal check: '+esc(it.paypalSource)+'</div></span></div>';
     }).join('');
     $('confirmBox').style.display='flex';$('push').style.display='block';
   }
   var byR={};(sk).forEach(function(x){ (byR[x.reason]=byR[x.reason]||[]).push(x); });
   var html='';Object.keys(byR).forEach(function(k){
     html+='<div class="sub" style="margin-top:8px"><b>'+esc(REASON[k]||k)+'</b> <span class="pill skip">'+byR[k].length+'</span></div>';
-    html+=byR[k].map(function(x){return '<div class="item"><span>'+esc(x.ref||x.shopifyOrderId)+'</span></div>'}).join('');
+    html+=byR[k].map(function(x){return '<div class="item"><span>'+esc(x.ref||x.shopifyOrderId)+(x.detail?' <span class="sub">'+esc(x.detail)+'</span>':'')+'</span></div>'}).join('');
   });
   $('skipList').className=sk.length?'':'empty';$('skipList').innerHTML=sk.length?html:'—';
   $('planState').textContent='Plan: '+tp.length+' ready · '+sk.length+' skipped · source '+(plan.source||'?');
@@ -117,6 +132,20 @@ function updatePushBtn(){
   var any=document.querySelectorAll('.pick:checked').length>0;
   $('push').disabled=!( $('confirm').checked && any );
 }
+
+function opts(sel){return CARRIERS.map(function(c){return '<option value="'+esc(c.code)+'"'+(c.code===sel?' selected':'')+'>'+esc(c.label)+'</option>'}).join('')}
+var cFilled=false;
+function fillCarrierSettings(){
+  if(cFilled||!CARRIERS.length)return;cFilled=true;
+  $('cDefault').innerHTML=opts(INFO.defaultCarrier);$('cMode').value=INFO.carrierMode||'auto';$('cName').value=INFO.defaultCarrierName||'';syncCName();
+}
+function syncCName(){$('cName').style.display=$('cDefault').value==='OTHER'?'block':'none'}
+$('cDefault').onchange=syncCName;
+$('cSave').onclick=function(){
+  if(needTok())return;
+  fetch('/api/v1/carrier-settings',{method:'POST',headers:hdr(),body:JSON.stringify({carrierMode:$('cMode').value,defaultCarrier:$('cDefault').value,defaultCarrierName:$('cName').value})})
+  .then(function(r){return r.json()}).then(function(d){toast(d.ok?'Carrier settings saved — create a new plan':(d.message||'Error'))}).catch(function(){toast('Connection error')});
+};
 
 function refresh(){ fetch('/api/v1/status',{headers:hdr()}).then(function(r){return r.json()}).then(renderStatus).catch(function(){$('dot').classList.add('bad');$('liveTxt').textContent='offline'}); }
 
@@ -145,7 +174,8 @@ $('push').onclick=function(){
   var ids=[].slice.call(document.querySelectorAll('.pick:checked')).map(function(c){return c.getAttribute('data-id')});
   if(!ids.length){toast('Nothing selected');return}
   $('push').disabled=true;$('push').textContent='Transferring…';
-  fetch('/api/v1/push',{method:'POST',headers:hdr(),body:JSON.stringify({confirm:true,items:ids})}).then(function(r){return r.json()}).then(function(d){
+  var ov={};[].slice.call(document.querySelectorAll('.csel')).forEach(function(c){if(c.value!==c.getAttribute('data-orig'))ov[c.getAttribute('data-id')]=c.value});
+  fetch('/api/v1/push',{method:'POST',headers:hdr(),body:JSON.stringify({confirm:true,items:ids,carriers:ov})}).then(function(r){return r.json()}).then(function(d){
     $('push').textContent='Transfer tracking to PayPal';
     if(d.ok){ toast('Transferred: '+d.pushed); }
     else{ toast('Partial/failed'); }

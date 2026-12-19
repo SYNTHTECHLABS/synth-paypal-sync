@@ -1,5 +1,21 @@
 # Changelog — SYNTH.PAYPAL SYNC
 
+## [0.3.0] — 2026-12-19
+
+### Changed — works like the production flow
+- **Matching rebuilt.** The plan no longer searches PayPal for a matching invoice number. It reads the payment receipt of each Shopify order, takes the PayPal reference from it and lets **PayPal confirm** the payment (amount, currency, status) before anything is written. Orders without a usable reference are skipped and listed, never guessed.
+- **Already-tracked is now detected in live mode** (PayPal is asked before writing), and every write is read back. A second run transfers nothing twice.
+- Shopify orders are fetched with **GraphQL** (no customer data requested). PayPal Transaction Search is no longer needed.
+
+### New
+- **Shopify Dev Dashboard apps:** Client ID + Client secret (client-credentials login with automatic token renewal). The old `shpat_…` token still works. Setup wizard, connection test (shows missing `read_orders`) and docs updated.
+- **Carriers from Shopify:** the carrier of each shipment is taken from the Shopify fulfillment and translated to PayPal's carrier code; carriers without a code are sent as "Other" with their name. Wizard/dashboard setting "automatic" or "always the same carrier" with a default, and a per-shipment choice in the plan.
+- Look-back is now in days of **Shopify orders** (default 60, max 365).
+
+### Removed
+- PayPal transaction search and the invoice-number matching (`src/reconcile.js`).
+
+
 ## [0.2.1] — 2026-12-19
 
 ### Fixed

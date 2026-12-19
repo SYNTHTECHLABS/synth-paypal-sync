@@ -1,71 +1,76 @@
 #!/usr/bin/env node
 'use strict';
 /*
- * SYNTH.PAYPAL SYNC — tracking sync Shopify -> PayPal (blueprint).
- * Reads tracking numbers from fulfilled Shopify orders and writes them to the
- * matching PayPal transaction (PayPal "Add Tracking" / trackers-batch).
+ * SYNTH.PAYPAL SYNC — tracking sync Shopify -> PayPal.
+ * Reads tracking numbers of shipped Shopify orders and adds them to the matching PayPal payment (PayPal "Add Tracking").
  *
- * SECURITY / FLOW:
+ * FLOW (see src/tracksync.js): Shopify orders -> payment method -> PayPal reference from the payment receipt ->
+ * PayPal confirms the payment -> skip what PayPal already has -> carrier from Shopify (or your choice) -> PLAN (dry run)
+ * -> you confirm -> write to PayPal, one shipment at a time, read it back.
+ *
+ * SECURITY:
  *  - Two data sources: DEMO (bundled synthetic data, NO network) and LIVE (your own keys).
  *  - Keys come ONLY from the local config.json (setup wizard), 0600, never in the repo.
- *  - Always PLAN first (dry run). The real push to PayPal is a LIVE action and
- *    runs ONLY with { confirm:true } via POST /api/v1/push.
+ *  - The real write to PayPal runs ONLY with { confirm:true } via POST /api/v1/push.
  */
-const fs = require('fs');
 const path = require('path');
 const kit = require('./synth-kit');
 const paypal = require('./paypal');
 const shopify = require('./shopify');
-const { buildPlan, toPaypalBatch, CARRIERS } = require('./tracksync');
+const demoPaypal = require('./demo-paypal');
+const carriers = require('./carriers');
+const { buildPlan, REASONS } = require('./tracksync');
+const fs = require('fs');
 
-const app = kit.create({ slug: 'paypal-sync', name: 'SYNTH.PAYPAL SYNC', version: '0.2.1', defaultPort: 4918, webDir: path.join(__dirname, '..', 'web') });
+const app = kit.create({ slug: 'paypal-sync', name: 'SYNTH.PAYPAL SYNC', version: '0.3.0', defaultPort: 4918, webDir: path.join(__dirname, '..', 'web') });
 
 const DEMO_DIR = path.join(__dirname, '..', 'demo');
 const PLAN_FILE = path.join(app.DATA_DIR, 'last-plan.json');
 const PUSH_FILE = path.join(app.DATA_DIR, 'last-push.json');
+const demoOrders = () => { try { return JSON.parse(fs.readFileSync(path.join(DEMO_DIR, 'shopify-orders.json'), 'utf8')); } catch (e) { return []; } };
+let demoPp = null; // in-memory PayPal stand-in for demo mode (keeps trackers added during the session)
 
-function loadDemo(name, fb) { try { return JSON.parse(fs.readFileSync(path.join(DEMO_DIR, name), 'utf8')); } catch (e) { return fb; } }
-function demoData() { return { paypal: loadDemo('paypal-transactions.json', []), shopify: loadDemo('shopify-orders.json', []) }; }
+const hasShopifyKeys = c => !!(c.shopDomain && (c.shopifyAuth === 'legacy' ? c.shopifyToken : (c.shopifyClientId && c.shopifyClientSecret)));
 
 // Non-secret view of the configuration (for the dashboard). Secrets are NEVER emitted.
 function safeInfo(cfg) {
   cfg = cfg || {};
+  const cs = carriers.settings(cfg);
   return {
     dataSource: cfg.dataSource || 'demo',
     paypalEnv: cfg.paypalEnv || 'sandbox',
     shopDomain: cfg.shopDomain || '',
-    shopifyApiVersion: cfg.shopifyApiVersion || '2024-10',
-    defaultCarrier: cfg.defaultCarrier || 'OTHER',
-    lookbackDays: Number(cfg.lookbackDays || 31),
+    shopifyAuth: cfg.shopifyAuth === 'legacy' ? 'legacy' : 'client_credentials',
+    shopifyApiVersion: cfg.shopifyApiVersion || shopify.DEFAULT_API_VERSION,
+    carrierMode: cs.mode, defaultCarrier: cs.defaultCarrier, defaultCarrierName: cs.defaultName,
+    lookbackDays: Number(cfg.lookbackDays || 60),
     hasPaypalKeys: !!(cfg.paypalClientId && cfg.paypalSecret),
-    hasShopifyKeys: !!(cfg.shopDomain && cfg.shopifyToken),
-    carriers: CARRIERS
+    hasShopifyKeys: hasShopifyKeys(cfg),
+    carriers: carriers.OPTIONS.map(o => ({ code: o[0], label: o[1] }))
   };
 }
 
-// Gather data depending on the source.
+// Shopify orders + a PayPal client, depending on the data source.
 async function gather(cfg) {
   if ((cfg && cfg.dataSource) === 'live') {
-    const end = new Date();
-    const start = new Date(end.getTime() - Number(cfg.lookbackDays || 31) * 86400000);
-    const [orders, token] = [
-      await shopify.fetchFulfilledOrders(cfg.shopDomain, cfg.shopifyToken, cfg.shopifyApiVersion),
-      await paypal.getToken(cfg.paypalEnv, cfg.paypalClientId, cfg.paypalSecret)
-    ];
-    const txns = await paypal.searchTransactions(cfg.paypalEnv, token, start.toISOString(), end.toISOString());
-    return { source: 'live', paypal: txns, shopify: orders };
+    const since = new Date(Date.now() - Number(cfg.lookbackDays || 60) * 86400000).toISOString().slice(0, 10);
+    const orders = await shopify.fetchOrders(cfg, since, 500);
+    const pp = paypal.client({ env: cfg.paypalEnv, clientId: cfg.paypalClientId, secret: cfg.paypalSecret });
+    return { source: 'live', orders, pp };
   }
-  const d = demoData();
-  return { source: 'demo', paypal: d.paypal, shopify: d.shopify };
+  if (!demoPp) demoPp = demoPaypal.create();
+  return { source: 'demo', orders: demoOrders(), pp: paypal.client({ env: 'sandbox', clientId: 'demo', secret: 'demo', transport: demoPp.transport }) };
 }
 
-function planFrom(data, cfg) {
-  const plan = buildPlan(data.paypal, data.shopify, { defaultCarrier: (cfg && cfg.defaultCarrier) || 'OTHER' });
+async function planFrom(data, cfg, overrides) {
+  const plan = await buildPlan(data.orders, cfg, data.pp, overrides);
   plan.source = data.source;
   plan.generatedAt = app.nowIso();
-  plan.counts = { paypal: data.paypal.length, shopify: data.shopify.length };
+  plan.reasons = REASONS;
   return plan;
 }
+
+const wait = ms => new Promise(r => setTimeout(r, ms));
 
 const APP_DEF = {
   onSetup(body) {
@@ -74,15 +79,20 @@ const APP_DEF = {
     const out = {
       dataSource: src,
       paypalEnv: (b.paypalEnv === 'live') ? 'live' : 'sandbox',
-      defaultCarrier: (CARRIERS.includes(String(b.defaultCarrier)) ? b.defaultCarrier : 'OTHER'),
-      lookbackDays: Math.min(31, Math.max(1, Number(b.lookbackDays) || 31)),
-      shopifyApiVersion: String(b.shopifyApiVersion || '2024-10')
+      carrierMode: b.carrierMode === 'fixed' ? 'fixed' : 'auto',
+      defaultCarrier: carriers.ALLOWED.has(String(b.defaultCarrier)) ? b.defaultCarrier : 'OTHER',
+      defaultCarrierName: String(b.defaultCarrierName || '').trim().slice(0, 60),
+      lookbackDays: Math.min(365, Math.max(1, Number(b.lookbackDays) || 60)),
+      shopifyApiVersion: String(b.shopifyApiVersion || shopify.DEFAULT_API_VERSION)
     };
-    // Store keys only in live mode (local, 0600). Don't overwrite-clear empty fields here: setup is first start.
+    // Store keys only in live mode (local, 0600).
     if (src === 'live') {
       out.paypalClientId = String(b.paypalClientId || '').trim();
       out.paypalSecret = String(b.paypalSecret || '').trim();
       out.shopDomain = shopify.normShop(b.shopDomain || '');
+      out.shopifyAuth = b.shopifyAuth === 'legacy' ? 'legacy' : 'client_credentials';
+      out.shopifyClientId = String(b.shopifyClientId || '').trim();
+      out.shopifyClientSecret = String(b.shopifyClientSecret || '').trim();
       out.shopifyToken = String(b.shopifyToken || '').trim();
     }
     return out;
@@ -93,19 +103,18 @@ const APP_DEF = {
     const b = body || {};
     const target = b.target || 'both';
     const res = {};
-    if (target === 'paypal' || target === 'both') res.paypal = await paypal.ping(b.paypalEnv, b.paypalClientId, b.paypalSecret);
-    if (target === 'shopify' || target === 'both') res.shopify = await shopify.ping(b.shopDomain, b.shopifyToken, b.shopifyApiVersion);
+    if (target === 'paypal' || target === 'both') res.paypal = await paypal.client({ env: b.paypalEnv, clientId: b.paypalClientId, secret: b.paypalSecret }).ping();
+    if (target === 'shopify' || target === 'both') res.shopify = await shopify.ping(b);
     return { tests: res };
   },
 
   async status() {
     const cfg = app.loadConfig() || {};
-    const info = safeInfo(cfg);
     const lastPlan = app.readJson(PLAN_FILE, null);
     const lastPush = app.readJson(PUSH_FILE, null);
     return {
       mode: 'dry-run-first',
-      info,
+      info: safeInfo(cfg),
       lastPlan: lastPlan ? { generatedAt: lastPlan.generatedAt, source: lastPlan.source, summary: lastPlan.summary } : null,
       lastPush: lastPush ? { at: lastPush.at, source: lastPush.source, pushed: lastPush.pushed, failed: lastPush.failed } : null
     };
@@ -115,23 +124,30 @@ const APP_DEF = {
     const { res, method, pathname, json, readBody, req, config } = ctx;
     const cfg = config || app.loadConfig() || {};
 
-    // Non-secret config info
     if (method === 'GET' && pathname === '/api/v1/config-info') { json(res, 200, { ok: true, info: safeInfo(cfg) }); return true; }
-
-    // Raw demo data (only meaningful in demo mode)
-    if (method === 'GET' && pathname === '/api/v1/orders') {
-      if ((cfg.dataSource || 'demo') === 'live') { json(res, 200, { ok: true, source: 'live', hint: 'In live mode, fetch data via POST /api/v1/plan.' }); return true; }
-      const d = demoData();
-      json(res, 200, { ok: true, source: 'demo', paypal: d.paypal, shopify: d.shopify, counts: { paypal: d.paypal.length, shopify: d.shopify.length } });
-      return true;
-    }
 
     // Connection test with STORED keys (token-gated)
     if (method === 'POST' && pathname === '/api/v1/test-connection') {
       const out = {};
-      out.paypal = await paypal.ping(cfg.paypalEnv, cfg.paypalClientId, cfg.paypalSecret);
-      out.shopify = await shopify.ping(cfg.shopDomain, cfg.shopifyToken, cfg.shopifyApiVersion);
+      out.paypal = await paypal.client({ env: cfg.paypalEnv, clientId: cfg.paypalClientId, secret: cfg.paypalSecret }).ping();
+      out.shopify = await shopify.ping(cfg);
       json(res, 200, { ok: true, tests: out });
+      return true;
+    }
+
+    // Carrier behaviour: "auto" (from Shopify) or "fixed" (always the default), plus the default carrier
+    if (method === 'POST' && pathname === '/api/v1/carrier-settings') {
+      const b = await readBody(req) || {};
+      const next = Object.assign({}, cfg);
+      if (b.carrierMode !== undefined) next.carrierMode = b.carrierMode === 'fixed' ? 'fixed' : 'auto';
+      if (b.defaultCarrier !== undefined) {
+        if (!carriers.ALLOWED.has(String(b.defaultCarrier))) { json(res, 400, { ok: false, message: 'Unknown carrier code' }); return true; }
+        next.defaultCarrier = b.defaultCarrier;
+      }
+      if (b.defaultCarrierName !== undefined) next.defaultCarrierName = String(b.defaultCarrierName).trim().slice(0, 60);
+      if (next.defaultCarrier === 'OTHER' && next.carrierMode === 'fixed' && !String(next.defaultCarrierName || '').trim()) { json(res, 400, { ok: false, message: 'OTHER needs a carrier name' }); return true; }
+      app.saveConfig(next);
+      json(res, 200, { ok: true, info: safeInfo(next) });
       return true;
     }
 
@@ -139,42 +155,46 @@ const APP_DEF = {
     if (method === 'POST' && pathname === '/api/v1/plan') {
       try {
         const data = await gather(cfg);
-        const plan = planFrom(data, cfg);
+        const plan = await planFrom(data, cfg);
         try { app.writeJson(PLAN_FILE, plan, 0o600); } catch (e) {}
         json(res, 200, { ok: true, dryRun: true, plan });
       } catch (e) { json(res, 502, { ok: false, message: String((e && e.message) || e) }); }
       return true;
     }
 
-    // PUSH (LIVE) — only with confirm:true. Optional items:[shopifyOrderId,...] as a subset.
+    // PUSH (LIVE) — only with confirm:true. Optional items:[id,...] as a subset, carriers:{id:code} per-shipment choices.
     if (method === 'POST' && pathname === '/api/v1/push') {
       const body = await readBody(req) || {};
       if (body.confirm !== true) { json(res, 400, { ok: false, message: 'Confirmation missing. Send confirm:true after reviewing the plan.' }); return true; }
       try {
+        const overrides = {};
+        for (const [k, v] of Object.entries(body.carriers || {})) if (carriers.ALLOWED.has(String(v))) overrides[k] = String(v);
         const data = await gather(cfg);
-        const plan = planFrom(data, cfg);
+        const plan = await planFrom(data, cfg, overrides); // re-checked right now, never trusts an old plan
         let items = plan.toPush;
-        if (Array.isArray(body.items) && body.items.length) {
-          const set = new Set(body.items.map(String));
-          items = items.filter(it => set.has(String(it.shopifyOrderId)));
-        }
+        if (Array.isArray(body.items) && body.items.length) { const set = new Set(body.items.map(String)); items = items.filter(it => set.has(String(it.id))); }
         if (!items.length) { json(res, 200, { ok: true, pushed: 0, failed: 0, results: [], note: 'Nothing to transfer.' }); return true; }
+        for (const it of items) if (it.carrier === 'OTHER' && !it.carrierName) { json(res, 400, { ok: false, message: 'Carrier OTHER needs a name for ' + it.ref + '. Choose a carrier or set a default name.' }); return true; }
 
-        let record;
-        if (data.source === 'demo') {
-          // Demo: NO network. The transfer is simulated.
-          record = { at: app.nowIso(), source: 'demo', pushed: items.length, failed: 0,
-            results: items.map(it => ({ ref: it.ref, paypalTransactionId: it.paypalTransactionId, trackingNumber: it.trackingNumber, carrier: it.carrier, status: 'SIMULATED (demo)' })) };
-        } else {
-          // Live: real PayPal push.
-          const token = await paypal.getToken(cfg.paypalEnv, cfg.paypalClientId, cfg.paypalSecret);
-          const batch = toPaypalBatch(items);
-          const r = await paypal.addTracking(cfg.paypalEnv, token, batch);
-          record = { at: app.nowIso(), source: 'live', pushed: r.ok ? items.length : 0, failed: r.ok ? 0 : items.length,
-            httpStatus: r.status, results: items.map(it => ({ ref: it.ref, paypalTransactionId: it.paypalTransactionId, trackingNumber: it.trackingNumber, carrier: it.carrier })), paypalResponse: r.result };
+        // One shipment at a time; stop at the first problem. Every write is read back from PayPal.
+        const results = []; let pushed = 0, failed = 0;
+        for (const it of items) {
+          const base = { id: it.id, ref: it.ref, trackingNumber: it.trackingNumber, carrier: it.carrier, carrierName: it.carrierName };
+          let r;
+          try { r = await data.pp.send(it); } catch (e) { r = { ok: false, message: e.message }; }
+          if (!r.ok) { failed++; results.push(Object.assign(base, { status: 'FAILED', message: 'PayPal HTTP ' + (r.status || '?') + (r.message ? ': ' + r.message : '') })); break; }
+          let confirmed = false;
+          for (let i = 0; i < 3 && !confirmed; i++) {
+            if (i) await wait(1200);
+            try { const c = await data.pp.inspect(it, it.trackingNumber); if (!c.ok) break; confirmed = c.present; } catch (e) { break; }
+          }
+          if (confirmed) { pushed++; results.push(Object.assign(base, { status: data.source === 'demo' ? 'SIMULATED (demo), read back ok' : 'CONFIRMED (read back from PayPal)' })); }
+          else { failed++; results.push(Object.assign(base, { status: 'UNCONFIRMED', message: 'PayPal accepted the request but the read-back did not show it yet. Check at PayPal before retrying.' })); break; }
+          if (data.source === 'live') await wait(300);
         }
+        const record = { at: app.nowIso(), source: data.source, pushed, failed, results };
         try { app.writeJson(PUSH_FILE, record, 0o600); } catch (e) {}
-        json(res, 200, Object.assign({ ok: record.failed === 0 }, record));
+        json(res, 200, Object.assign({ ok: failed === 0 }, record));
       } catch (e) { json(res, 502, { ok: false, message: String((e && e.message) || e) }); }
       return true;
     }

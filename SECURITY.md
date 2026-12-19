@@ -1,31 +1,32 @@
 # Security — SYNTH.PAYPAL SYNC
 
-**Risk classification: sensitive** (conceptually touches payment/order data).
+**Risk classification: sensitive** (it reads order and payment data and writes tracking to PayPal).
 
-## Core commitments
-- **No API keys stored, none in the repo.** Setup only asks for a port; there is no
-  field for PayPal/Shopify credentials. A live reconciliation would have to receive keys at runtime
-  (not persisted) — but that is **not part of this blueprint**.
-- **Synthetic demo data only.** All names/emails/amounts/IDs are made up
-  (`Jane Doe`, `demo-kunde1@example.com`, `SHOP-5001`, `PPDEMO…`). No real
-  customer data is read, bundled or emitted.
-- **Live sync is confirm-gated & out of scope.** Writing to PayPal/Shopify is a live action and
-  is not performed by this blueprint. The only "sync" is a pure dry-run computation
-  over demo data (no external calls).
+## What the tool does with your accounts
+- **Demo mode** uses only synthetic data and makes **no network access at all** (checked by `tests/smoke.sh`).
+- **Live mode** stores your PayPal client ID/secret and your Shopify credentials (Dev Dashboard Client ID + secret, or a legacy
+  Admin API token) **locally** in `~/.config/synth/paypal-sync/config.json`, permissions `0600`. They are never sent anywhere except
+  to `api-m.paypal.com` / `api-m.sandbox.paypal.com` and your own `<shop>.myshopify.com`. They are never part of the repository (`.gitignore`).
+- **Shopify access is read-only** (`read_orders`). The GraphQL query asks for no customer data (no names, addresses, e-mails).
+- **The only write** is "Add Tracking" at PayPal. It happens only after `confirm:true`, one shipment at a time, and each write is read back.
 
 ## Measures
 | Risk | Measure |
 |---|---|
-| Unauthorized action | `POST /api/v1/sync` requires a token (`X-Synth-Token`, timing-safe) **and** an origin check (loopback:port only). |
-| Data exfiltration | No network code, no external processes. The report contains only fields derived from demo data. |
-| Secrets in the repo | `.gitignore` covers `config.json`, `*.token`, `*.log`, `runtime.json`, `.env*`. Token only under `~/.config/synth/paypal-sync/` (0600). |
-| Code injection | No shell, no free command field; pure JSON processing with a body limit (from the kit). |
-| Demo/live confusion | Dashboard + setup clearly mark "dry run / demo data"; `status()` reports `mode:"dry-run"`. |
+| Unauthorized action | Every non-GET request needs the access token (`X-Synth-Token`, timing-safe compare) **and** an origin check (loopback + own port only). |
+| Wrong write | The plan is rebuilt from fresh data at transfer time. PayPal must confirm amount, currency and status of the referenced payment first. Nothing is guessed: orders without a usable PayPal reference are skipped. |
+| Duplicate write | Before writing, PayPal is asked whether the tracking number already exists; a second run transfers nothing twice. |
+| Network exposure | Binds `127.0.0.1` only. Shop domain must be `*.myshopify.com`; only HTTPS is used. |
+| Secrets in the repo | `.gitignore` covers `config.json`, tokens, logs, `.env*`. Test credentials in `tests/mock-apis.cjs` are obviously fake. |
+| Code injection | No shell, no command field; JSON processing with a body limit. |
+| Test hooks | The `*_BASE_URL` environment variables (for the local mock) are read from the environment only, never from the UI, and must be `https://host[:port]`. |
 
 ## Limitations
-- No TLS (loopback binding; device = trust boundary). Token in the browser `localStorage`.
-- The matching heuristic (reference `#BF…` + amount tolerance 0.02 EUR) is deliberately simple and
-  not yet hardened for real exports (multi-currency, partial payments, fees/refunds excluded).
+- No TLS on the local web UI (loopback binding; the device is the trust boundary). The access token sits in the browser's `localStorage`.
+- Shopify's payment receipt format is not officially documented and may change; the tool treats it only as a lead and lets PayPal verify.
+- Dev Dashboard client-credentials login requires app and shop in the same Shopify organization.
+- Payments split over several PayPal captures are skipped (needs a manual look).
+- This release was exercised against a local mock of PayPal and Shopify, not against the real services by a third party. Start in PayPal's sandbox.
 
-## Before release
-Secret scan (no real emails/names); check demo data; device test + screenshots; license/visibility.
+## Reporting a problem
+Please open a private security advisory on the repository rather than a public issue.

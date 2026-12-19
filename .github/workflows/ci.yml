@@ -10,4 +10,5 @@ jobs:
       - run: node -e "require('./src/server.js')"
       - run: mkdir -p ~/.cache && [ -f tests/smoke.sh ] && bash tests/smoke.sh || echo "no smoke test"
       - run: mkdir -p ~/.cache && bash tests/setup-live.sh
+      - run: node tests/unit.cjs
       - run: bash tests/mock-flow.sh

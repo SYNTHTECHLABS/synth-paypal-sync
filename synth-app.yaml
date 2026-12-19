@@ -1,14 +1,14 @@
 schema: 1
 id: paypal-sync
 name: SYNTH.PAYPAL SYNC
-version: 0.2.1
+version: 0.3.0
 category: commerce
 runtime: termux
 standalone: true
 risk: sensitive
 summary: >
-  Tracking sync Shopify → PayPal: reads tracking numbers from fulfilled Shopify orders
-  and writes them to the matching PayPal transaction (PayPal "Add Tracking"). Demo mode
+  Tracking sync Shopify → PayPal: reads tracking numbers and carriers from shipped Shopify orders
+  and adds them to the PayPal payment, which PayPal has to confirm first (PayPal "Add Tracking"). Demo mode
   without network; live mode with your own keys. Always a dry run before the confirmed push.
 web:
   bind: 127.0.0.1

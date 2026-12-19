@@ -54,10 +54,21 @@ input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--l
   <div class="step" id="step2">
     <div class="card">
       <h3 style="margin:0 0 8px">Connect Shopify</h3>
+      <label>How did you create your Shopify app?</label>
+      <select id="shopifyAuth">
+        <option value="client_credentials">New app from the Shopify Dev Dashboard (Client ID + Client secret) — recommended</option>
+        <option value="legacy">Old custom app from the shop admin (Admin API token, shpat_…)</option>
+      </select>
       <label>Shop domain</label><input id="shopDomain" autocomplete="off" placeholder="yourshop.myshopify.com">
-      <label>Admin API access token</label><input id="shopifyToken" type="password" autocomplete="off" placeholder="shpat_…">
-      <label>API version</label><input id="shopifyApiVersion" value="2024-10">
-      <div class="hint">Custom app in the Shopify Admin, scopes <code>read_orders</code>, <code>read_fulfillments</code>. Open the <a href="https://synthtechlabs.github.io/projects/paypal-sync/#api-keys" target="_blank" rel="noopener noreferrer">step-by-step guide</a>.</div>
+      <div id="ccFields">
+        <label>Client ID</label><input id="shopifyClientId" autocomplete="off" placeholder="Client ID of your Dev Dashboard app">
+        <label>Client secret</label><input id="shopifyClientSecret" type="password" autocomplete="off" placeholder="shpss_…">
+      </div>
+      <div id="legacyFields" style="display:none">
+        <label>Admin API access token</label><input id="shopifyToken" type="password" autocomplete="off" placeholder="shpat_…">
+      </div>
+      <label>API version</label><input id="shopifyApiVersion" value="2026-10">
+      <div class="hint">Needs the scope <code>read_orders</code> only. The tool never reads customer names, addresses or e-mails. Apps created from 2026 on use the Dev Dashboard; the app and the shop must belong to the same Shopify organization. Open the <a href="https://synthtechlabs.github.io/projects/paypal-sync/#api-keys" target="_blank" rel="noopener noreferrer">step-by-step guide</a>.</div>
       <button class="btn ghost" id="testShopify" style="margin-top:10px">Test connection</button>
       <div class="res" id="resShopify"></div>
     </div>
@@ -67,17 +78,18 @@ input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--l
   <!-- Step 3: Options + finish -->
   <div class="step" id="step3">
     <div class="card">
-      <h3 style="margin:0 0 8px">Options</h3>
-      <label>Default carrier (if Shopify provides none)</label>
-      <select id="defaultCarrier">
-        <option>DHL</option><option>DEUTSCHE_POST</option><option>DPD</option><option>GLS</option>
-        <option>HERMES</option><option>UPS</option><option>FEDEX</option><option selected>OTHER</option>
-      </select>
+      <h3 style="margin:0 0 8px">Shipping carrier</h3>
+      <label><input type="radio" name="cmode" value="auto" checked style="width:auto"> <b>Automatic</b> — take the carrier from Shopify (recommended)</label>
+      <div class="hint" style="margin:0 0 6px 24px">Each shipment is sent with the carrier Shopify has on the fulfillment (DHL, DPD, GLS, UPS, Colissimo, …). A carrier PayPal has no own code for is sent as "Other" with its name. You can still change the carrier per shipment in the plan before you transfer.</div>
+      <label><input type="radio" name="cmode" value="fixed" style="width:auto"> <b>Always the same carrier</b> — ignore what Shopify says</label>
+      <label>Default carrier <span class="hint">(used when Shopify gives none, or in the fixed mode)</span></label>
+      <select id="defaultCarrier"></select>
+      <div id="otherNameBox" style="display:none"><label>Carrier name (for "Other")</label><input id="defaultCarrierName" maxlength="60" placeholder="e.g. Local Courier"></div>
       <div class="row">
-        <div><label>Lookback (days, live)</label><input type="number" id="lookbackDays" value="31" min="1" max="31"></div>
+        <div><label>Look back (days)</label><input type="number" id="lookbackDays" value="60" min="1" max="365"></div>
         <div><label>Local port</label><input type="number" id="port" value="4918" min="1024" max="65535"></div>
       </div>
-      <div class="hint">PayPal transaction search allows max. 31 days per query.</div>
+      <div class="hint">Shopify lets an app read orders of the last 60 days; for older orders the app needs the <code>read_all_orders</code> scope.</div>
     </div>
     <div class="nav"><button class="btn ghost" data-back="2" id="back3" style="flex:1">Back</button><button class="btn primary" id="finish" style="flex:2">Finish setup</button></div>
   </div>
@@ -113,18 +125,27 @@ $('testPaypal').onclick=function(){
   fetch('/api/v1/setup-test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target:'paypal',paypalEnv:val('paypalEnv'),paypalClientId:val('paypalClientId'),paypalSecret:val('paypalSecret')})})
   .then(function(r){return r.json()}).then(function(d){ showRes(el,(d.tests&&d.tests.paypal)||d); }).catch(function(){ showRes(el,{ok:false,message:'Connection error'}); });
 };
+function shopBody(){ return {shopifyAuth:val('shopifyAuth'),shopDomain:val('shopDomain'),shopifyClientId:val('shopifyClientId'),shopifyClientSecret:val('shopifyClientSecret'),shopifyToken:val('shopifyToken'),shopifyApiVersion:val('shopifyApiVersion')}; }
+function syncAuth(){ var cc=val('shopifyAuth')==='client_credentials'; $('ccFields').style.display=cc?'block':'none'; $('legacyFields').style.display=cc?'none':'block'; }
+$('shopifyAuth').onchange=syncAuth;
 $('testShopify').onclick=function(){
   var el=$('resShopify'); el.className='res ok'; el.textContent='Testing…'; el.style.display='block';
-  fetch('/api/v1/setup-test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target:'shopify',shopDomain:val('shopDomain'),shopifyToken:val('shopifyToken'),shopifyApiVersion:val('shopifyApiVersion')})})
+  var tb=shopBody(); tb.target='shopify';
+  fetch('/api/v1/setup-test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(tb)})
   .then(function(r){return r.json()}).then(function(d){ showRes(el,(d.tests&&d.tests.shopify)||d); }).catch(function(){ showRes(el,{ok:false,message:'Connection error'}); });
 };
 
+var CARRIERS=[['DHL','DHL (global)'],['DE_DHL','DHL Germany'],['DPD','DPD (global)'],['DPD_DE','DPD Germany'],['DPD_FR','DPD France'],['GLS','GLS'],['UPS','UPS'],['FEDEX','FedEx'],['FR_COLIS','Colissimo (France)'],['FR_COLISSIMO','Colissimo (global)'],['FR_MONDIAL','Mondial Relay'],['CHRONOPOST_FR','Chronopost France'],['LA_POSTE_SUIVI','La Poste'],['OTHER','Other carrier (name required)']];
+$('defaultCarrier').innerHTML=CARRIERS.map(function(c){return '<option value="'+c[0]+'"'+(c[0]==='DHL'?' selected':'')+'>'+c[1]+'</option>'}).join('');
+function syncOther(){ $('otherNameBox').style.display=val('defaultCarrier')==='OTHER'?'block':'none'; }
+$('defaultCarrier').onchange=syncOther; syncOther();
+
 $('finish').onclick=function(){
   $('finish').disabled=true;
-  var body={ dataSource:mode, defaultCarrier:val('defaultCarrier'), lookbackDays:Number(val('lookbackDays')), port:Number(val('port')) };
+  var body={ dataSource:mode, carrierMode:document.querySelector('input[name=cmode]:checked').value, defaultCarrier:val('defaultCarrier'), defaultCarrierName:val('defaultCarrierName'), lookbackDays:Number(val('lookbackDays')), port:Number(val('port')) };
   if(mode==='live'){
     body.paypalEnv=val('paypalEnv'); body.paypalClientId=val('paypalClientId'); body.paypalSecret=val('paypalSecret');
-    body.shopDomain=val('shopDomain'); body.shopifyToken=val('shopifyToken'); body.shopifyApiVersion=val('shopifyApiVersion');
+    var sb=shopBody(); for(var k in sb) body[k]=sb[k];
   }
   fetch('/api/v1/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
   .then(function(r){return r.json()}).then(function(d){

@@ -2,11 +2,11 @@
 
 **Project page:** [synthtechlabs.github.io/projects/paypal-sync](https://synthtechlabs.github.io/projects/paypal-sync/) · **All SYNTH.UNIVERSE tools:** [synthtechlabs.github.io](https://synthtechlabs.github.io/)
 
-**Tracking sync Shopify → PayPal.** Reads tracking numbers from fulfilled Shopify orders
-and writes them to the matching PayPal transaction (PayPal "Add Tracking"). This improves
-seller protection and case handling at PayPal.
+**Tracking sync Shopify → PayPal.** Reads tracking numbers (and the carrier) from shipped Shopify orders,
+finds the PayPal payment of each order, has **PayPal confirm** it, and adds the tracking to it (PayPal "Add Tracking").
+This improves seller protection and case handling at PayPal.
 
-> Part of **SYNTH.UNIVERSE** · Status: **BETA** — installed and set up through the SYNTH.CONTROL launcher on a Galaxy Fold 7 (Termux, Node 24); **demo mode** (plan, confirmation gate) works. Live mode with your own PayPal/Shopify keys has not been tested in this release — use the dry-run plan first. Screenshots to follow.
+> Part of **SYNTH.UNIVERSE** · Status: **BETA** — runs on a Galaxy Fold 7 (Termux, Node 24). **Demo mode** and the complete live flow against a local mock of PayPal and Shopify (`tests/mock-flow.sh`) are tested. Against the real PayPal/Shopify services this release has not been run by a third party — start in PayPal's sandbox and read the dry-run plan before you transfer anything.
 > Runs standalone **or** as a tool inside the [SYNTH.CONTROL](https://github.com/SYNTHTECHLABS/synth-control) launcher (port **4918**).
 
 ## Two modes
@@ -14,11 +14,18 @@ seller protection and case handling at PayPal.
 - **Demo** (default): synthetic sample data, **no network**, no real push — for trying it out.
 - **Live**: your own PayPal & Shopify credentials. All credentials stay **local** (`config.json`, 0600), never in the repo.
 
-## How it runs safely
+## How it works
 
-1. **Setup wizard** walks you through Mode → PayPal → Shopify → Options (with "Test connection").
-2. **Create plan (dry run):** shows exactly which tracking number would go to which PayPal transaction — and what gets skipped (no tracking / no PayPal transaction / already tracked).
-3. **Confirm & transfer:** the real push to PayPal happens **only** after an explicit confirmation (`confirm`), and you can deselect individual items.
+For every Shopify order the tool asks, in this order:
+
+1. Is there a **tracking number**? (not shipped yet → skipped)
+2. Was it **paid with PayPal**? (card / other gateway → skipped)
+3. Does Shopify's payment receipt contain a **PayPal reference**? (none → skipped, nothing is guessed)
+4. Does **PayPal confirm** that payment — same amount, currency, completed?
+5. Is the tracking number **already at PayPal**? (then it is left alone)
+6. Which **carrier**? Taken from Shopify (DHL, DPD, GLS, UPS, Colissimo, …) — or your fixed default — or your choice for that one shipment.
+
+What remains is the **plan (dry run)**. The real write to PayPal happens **only** after you confirm, one shipment at a time, and each write is **read back** from PayPal. Running it again never transfers the same tracking twice.
 
 ## Installation
 
@@ -36,24 +43,28 @@ synth-paypal-sync start
 ```
 
 ## Credentials (live mode only)
-You need a **PayPal REST app** (client ID + secret) and a **Shopify Admin API token**.
+You need a **PayPal REST app** (client ID + secret) and a **Shopify app**.
 Step by step: **[docs/API-KEYS.md](docs/API-KEYS.md)**. In short:
-- PayPal: developer.paypal.com → create app (sandbox for testing), enable Transaction Search.
-- Shopify: Admin → develop apps → custom app, scopes `read_orders`, `read_fulfillments`.
+- PayPal: developer.paypal.com → create app (sandbox for testing). No Transaction Search needed.
+- Shopify: create an app in the **Shopify Dev Dashboard** with the scope `read_orders`, install it on your shop, copy **Client ID + Client secret** (the tool exchanges them for a short-lived token itself). The app and the shop must be in the same Shopify organization. Old custom apps with a `shpat_…` token still work.
+
+## Carriers
+Automatic by default: the carrier comes from Shopify. A carrier PayPal has no code for goes out as "Other" with its name. In the wizard or dashboard you can switch to "always the same carrier", set a default for shipments without a carrier, and change single shipments in the plan.
 
 ## API
 | Endpoint | Auth | Purpose |
 |---|---|---|
 | `GET /api/v1/health` | open | Status/version |
 | `GET /api/v1/status` | open | Mode info (no secrets) + last summary |
+| `POST /api/v1/carrier-settings` | **Token** | Carrier mode (auto/fixed) and default carrier |
 | `GET /api/v1/config-info` | open | non-secret settings (mode, env, carrier …) |
 | `POST /api/v1/setup-test` | Setup mode, Origin | Test connection (stores nothing) |
 | `POST /api/v1/test-connection` | **Token** | Test connection with stored keys |
 | `POST /api/v1/plan` | **Token** | Dry-run plan (demo or live) |
-| `POST /api/v1/push` | **Token + `confirm:true`** | **live:** transfer tracking to PayPal |
+| `POST /api/v1/push` | **Token + `confirm:true`** | **live:** transfer tracking to PayPal (optional `items`, per-shipment `carriers`) |
 
 ## Testing and demos without real accounts
-`tests/mock-apis.cjs` is a local HTTPS mock of the few PayPal and Shopify endpoints this tool calls. With it you can run live mode end to end (connection tests, plan, confirmed push) using obviously fake credentials, for screenshots, demos and CI:
+`tests/mock-apis.cjs` is a local HTTPS mock of the PayPal and Shopify endpoints this tool calls (Shopify token exchange + GraphQL, PayPal orders/captures/sale/trackers). With it you can run live mode end to end (connection tests, plan, confirmed push, second run) using obviously fake credentials, for screenshots, demos and CI:
 
 ```bash
 node tests/mock-apis.cjs 4959 /tmp/mock-certs &
@@ -65,8 +76,11 @@ The two `*_BASE_URL` variables are read from the environment only (never from th
 ## Security / limitations
 - Binds to `127.0.0.1` only; mutating actions require token + origin check.
 - Secrets stay local (`~/.config/synth/paypal-sync/config.json`, 0600, `.gitignore`).
-- Matching PayPal↔Shopify via reference (PayPal `invoice_id` = Shopify order number). **Always** review the dry run before the live push.
-- PayPal transaction search: data only hours after payment, max. 31 days per query.
+- The tool reads **no customer data** from Shopify (no names, addresses, e-mails).
+- The PayPal reference is taken from Shopify's payment receipt, whose format Shopify does not officially document. It is only a lead: PayPal must confirm amount, currency and status before anything is written. If a receipt has no usable reference the order is skipped.
+- Shopify apps can read the last 60 days of orders unless they have the `read_all_orders` scope.
+- Dev Dashboard "client credentials" login: app and shop must belong to the same Shopify organization.
+- **Always** review the dry run before the live transfer.
 
 ## License
 [Apache-2.0](LICENSE) · see [NOTICE](NOTICE).

@@ -1,0 +1,70 @@
+{
+  "orders": {
+    "5O190127TN364715T": {
+      "captures": [
+        {
+          "id": "3C679366HH908993F",
+          "status": "COMPLETED",
+          "amount": {
+            "value": "49.90",
+            "currency_code": "EUR"
+          }
+        }
+      ],
+      "trackers": []
+    },
+    "7XK58210AB123456C": {
+      "captures": [
+        {
+          "id": "6D412345EF678901G",
+          "status": "COMPLETED",
+          "amount": {
+            "value": "19.95",
+            "currency_code": "EUR"
+          }
+        }
+      ],
+      "trackers": []
+    },
+    "9PQ44444XY555555Z": {
+      "captures": [
+        {
+          "id": "2H777777ZZ888888K",
+          "status": "COMPLETED",
+          "amount": {
+            "value": "89.90",
+            "currency_code": "EUR"
+          }
+        }
+      ],
+      "trackers": [
+        {
+          "tracking_number": "DEMO-DHL-1006",
+          "carrier": "DHL"
+        }
+      ]
+    },
+    "4MN33333KL222222J": {
+      "captures": [
+        {
+          "id": "1B999999QQ000000R",
+          "status": "COMPLETED",
+          "amount": {
+            "value": "70.00",
+            "currency_code": "EUR"
+          }
+        }
+      ],
+      "trackers": []
+    }
+  },
+  "sales": {
+    "8AB12345CD678901E": {
+      "amount": {
+        "total": "12.50",
+        "currency": "EUR"
+      },
+      "state": "completed"
+    }
+  }
+}
