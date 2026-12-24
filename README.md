@@ -10,7 +10,7 @@
 finds the PayPal payment of each order, has **PayPal confirm** it, and adds the tracking to it (PayPal "Add Tracking").
 This improves seller protection and case handling at PayPal.
 
-> Part of **SYNTH.UNIVERSE** · Status: **BETA** — runs on a Galaxy Fold 7 (Termux, Node 24). **Demo mode** and the complete live flow against a local mock of PayPal and Shopify (`tests/mock-flow.sh`) are tested. Against the real PayPal/Shopify services this release has not been run by a third party — start in PayPal's sandbox and read the dry-run preview before you transfer anything.
+> Part of **SYNTH.UNIVERSE** · Status: **ALPHA** — runs on a Galaxy Fold 7 (Termux, Node 24). **Demo mode** and the complete live flow against a local mock of PayPal and Shopify (`tests/mock-flow.sh`) are tested. Against the real PayPal/Shopify services this release has not been run by a third party — start in PayPal's sandbox and read the dry-run preview before you transfer anything.
 > Runs standalone **or** as a tool inside the [SYNTH.CONTROL](https://github.com/SYNTHTECHLABS/synth-control) launcher (port **4918**).
 
 <p align="center">

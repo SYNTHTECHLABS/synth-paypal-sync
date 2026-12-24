@@ -27,6 +27,6 @@ data:
   synthetic: true           # demo data is synthetic
   stores_secrets: local     # live keys stay local in config.json (0600), NEVER in the repo
 release:
-  status: beta
+  status: alpha
   visibility: private
   license: Apache-2.0
